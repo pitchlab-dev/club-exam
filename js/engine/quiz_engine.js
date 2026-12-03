@@ -1,0 +1,105 @@
+import { CLUBS, STAGES } from "../data/clubs.js?v=5";
+import { QUESTIONS_BARCA } from "../data/questions_barca.js";
+import { QUESTIONS_CITY } from "../data/questions_city.js";
+import { QUESTIONS_BAYERN } from "../data/questions_bayern.js";
+
+const QUESTION_BANK = {
+  barca: QUESTIONS_BARCA,
+  city: QUESTIONS_CITY,
+  bayern: QUESTIONS_BAYERN,
+};
+
+/**
+ * 纯业务计分引擎（与 DOM 完全解耦）
+ */
+export class QuizEngine {
+  constructor() {
+    this.club = null;
+    this.questions = [];
+    this.answers = [];
+    this.currentIndex = 0;
+  }
+
+  startClub(clubId) {
+    const club = CLUBS.find((c) => c.id === clubId);
+    const bank = QUESTION_BANK[clubId];
+    if (!club || !bank) {
+      throw new Error(`未找到主队或题库: ${clubId}`);
+    }
+    this.club = club;
+    this.questions = bank;
+    this.answers = new Array(bank.length).fill(null);
+    this.currentIndex = 0;
+  }
+
+  getCurrentQuestion() {
+    return this.questions[this.currentIndex];
+  }
+
+  getStageInfo(stageId) {
+    return STAGES.find((s) => s.id === stageId) || STAGES[0];
+  }
+
+  selectAnswer(optionIndex) {
+    this.answers[this.currentIndex] = optionIndex;
+  }
+
+  isFinished() {
+    return this.currentIndex >= this.questions.length;
+  }
+
+  evaluate() {
+    let rawScore = 0;
+    let correctCount = 0;
+
+    const stageStats = STAGES.map((st) => ({
+      id: st.id,
+      name: st.short,
+      correct: 0,
+      total: 0,
+    }));
+
+    const details = this.questions.map((q, idx) => {
+      const picked = this.answers[idx];
+      const isCorrect = picked === q.answer;
+      const st = this.getStageInfo(q.stage);
+      const stat = stageStats.find((s) => s.id === q.stage);
+      if (stat) {
+        stat.total += 1;
+      }
+      if (isCorrect) {
+        correctCount += 1;
+        rawScore += st.pointsEach;
+        if (stat) stat.correct += 1;
+      }
+      return {
+        index: idx + 1,
+        stage: q.stage,
+        q: q.q,
+        options: q.options,
+        picked,
+        answer: q.answer,
+        isCorrect,
+        explain: q.explain,
+      };
+    });
+
+    const finalScore = Math.min(100, Math.round(rawScore));
+    const rank =
+      this.club.ranks.find((r) => finalScore >= r.min) ||
+      this.club.ranks[this.club.ranks.length - 1];
+
+    const certCode = `${this.club.monogram}-${String(finalScore).padStart(2, "0")}${Math.floor(1000 + Math.random() * 9000)}`;
+
+    return {
+      club: this.club,
+      score: finalScore,
+      correctCount,
+      totalCount: this.questions.length,
+      rank,
+      stageStats,
+      details,
+      certCode,
+    };
+  }
+}

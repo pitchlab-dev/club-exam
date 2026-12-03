@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#08090c" />
+  <meta name="description" content="24 道 100% 绑定主队的名场面、全网热梗与骨灰细节大考，答完生成你的专属主队鉴定海报，敢来测测你是不是卧底吗？" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="CLUB EXAM · 你真的懂你的主队吗？" />
+  <meta property="og:description" content="巴萨 / 曼城 / 拜仁 24 题深度死忠大考，测出你的主队段位与专属热梗称号！" />
+  <meta property="og:image" content="./assets/og-cover.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <title>CLUB EXAM · 主队死忠度深度大考</title>
+  <link rel="stylesheet" href="./styles/main.css?v=5" />
+  <script src="./js/lib/qrcode.min.js" defer></script>
+</head>
+<body data-club="neutral">
+  <!-- 动态主队氛围极光背景 -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="glow glow-primary"></div>
+    <div class="glow glow-secondary"></div>
+    <div class="noise-overlay"></div>
+    <div class="pitch-grid"></div>
+  </div>
+
+  <!-- 顶部极简导航栏 -->
+  <header class="topbar">
+    <div class="brand" id="brandHome" title="返回选队首页">
+      <span class="brand-dot"></span>
+      <span class="brand-name">CLUB EXAM</span>
+      <span class="brand-tag">SEASON 25/26</span>
+    </div>
+    <div class="topbar-right" id="topbarStatus">
+      <span class="status-pill">24 题 · 深度鉴定</span>
+    </div>
+  </header>
+
+  <!-- 主内容舞台 -->
+  <main class="stage">
+    <!-- 视图 1：首页选主队 -->
+    <section class="view view-home active" id="viewHome">
+      <div class="hero">
+        <p class="eyebrow">OFFICIAL FAN CREDENTIAL TEST</p>
+        <h1 class="hero-title">你真的懂你的<span class="accent-text">主队</span>吗？</h1>
+        <p class="hero-subtitle">
+          拒绝泛泛而谈的营销水题。24 道 100% 绑定主队的名场面、全网热梗与骨灰细节大考，答完生成你的专属主队鉴定证书。
+        </p>
+      </div>
+
+      <div class="section-label">
+        <span>选择你的主队开始大考</span>
+        <span class="label-meta">首批开放 3 支豪门 · 每队 24 题</span>
+      </div>
+
+      <div class="club-grid" id="clubGrid"></div>
+
+      <div class="section-label upcoming-label">
+        <span>更多主队题库正在筹备</span>
+        <span class="label-meta">点击为你的主队投票催更</span>
+      </div>
+
+      <div class="upcoming-grid" id="upcomingGrid"></div>
+    </section>
+
+    <!-- 视图 2：阶段过场幕布 -->
+    <section class="view view-stage-intro" id="viewStageIntro">
+      <div class="stage-intro-card">
+        <p class="stage-code" id="introStageCode">STAGE 01 / 04</p>
+        <h2 class="stage-title" id="introStageTitle">入门热身</h2>
+        <p class="stage-desc" id="introStageDesc">先确认你不是刚刷到集锦的纯路人。</p>
+        <div class="stage-bar">
+          <div class="stage-bar-fill" id="introBarFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 3：单题沉浸答题 -->
+    <section class="view view-quiz" id="viewQuiz">
+      <div class="quiz-header">
+        <div class="quiz-meta-row">
+          <div class="quiz-club-wrap">
+            <img class="quiz-club-crest" id="quizClubCrest" alt="" />
+            <span class="quiz-club-badge" id="quizClubBadge">FC BARCELONA</span>
+          </div>
+          <span class="quiz-stage-pill" id="quizStagePill">阶段 1 · 入门热身</span>
+          <span class="quiz-counter" id="quizCounter">01 / 24</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="quizProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="question-card" id="questionCard">
+        <div class="question-top-row">
+          <span class="question-num" id="questionNum">Q01</span>
+          <span class="question-pts" id="questionPts">+4 PTS</span>
+        </div>
+        <h2 class="question-text" id="questionText">题目加载中...</h2>
+        <div class="options-list" id="optionsList"></div>
+      </div>
+
+      <div class="quiz-footer">
+        <button class="btn-ghost" id="btnPrev" type="button">← 上一题</button>
+        <span class="quiz-hint">点击选项自动进入下一题 · 最终统一揭晓解析</span>
+      </div>
+    </section>
+
+    <!-- 视图 4：高定成绩单与海报导出 -->
+    <section class="view view-result" id="viewResult">
+      <div class="result-shell">
+        <!-- 左侧：高定成绩主卡 -->
+        <div class="result-card" id="resultCard">
+          <div class="result-card-top">
+            <div>
+              <p class="result-club-en" id="resClubEn">FC BARCELONA</p>
+              <p class="result-cert-no" id="resCertNo">CERT #FCB-2026</p>
+            </div>
+            <div class="result-crest-wrap">
+              <img class="result-crest-img" id="resCrestImg" alt="主队队徽" />
+            </div>
+          </div>
+
+          <div class="result-score-block">
+            <div class="score-number-wrap">
+              <span class="score-number" id="resScore">0</span>
+              <span class="score-max">/ 100</span>
+            </div>
+            <div class="rank-badge" id="resRankTitle">诺坎普编外股东</div>
+            <p class="rank-verdict" id="resVerdict">判词加载中...</p>
+          </div>
+
+          <!-- 四阶段得分细项 -->
+          <div class="stage-breakdown" id="resBreakdown"></div>
+
+          <!-- 底部认证条 -->
+          <div class="result-signature-row">
+            <span class="sig-name" id="resSigDisplay">巴塞罗那 · 死忠认证</span>
+            <span class="sig-beat" id="resBeatText">击败了 92% 的同队球迷</span>
+          </div>
+        </div>
+
+        <!-- 右侧：一键保存海报 + 复制带链接文案 + 错题解析 -->
+        <div class="result-actions-panel">
+          <div class="panel-box">
+            <div class="action-buttons">
+              <button class="btn-primary" id="btnExportPoster" type="button">
+                一键保存高清晒图海报 (PNG)
+              </button>
+              <button class="btn-secondary" id="btnCopyShare" type="button">
+                复制发群挑衅文案（带链接）
+              </button>
+            </div>
+            <p class="toast-msg" id="toastMsg"></p>
+          </div>
+
+          <div class="panel-box">
+            <div class="panel-header-row">
+              <h3 class="panel-title">答题复盘与解析</h3>
+              <span class="accuracy-pill" id="resAccuracy">答对 0 / 24</span>
+            </div>
+            <button class="btn-outline" id="btnToggleReview" type="button">展开全部 24 题解析与错题</button>
+            <div class="review-list hidden" id="reviewList"></div>
+          </div>
+
+          <div class="panel-box future-box">
+            <span class="future-tag">COMING SOON · PHASE 2</span>
+            <p class="future-text">基于你的高定主队基因，定制专属浏览器新标签页主题工坊即将开放。</p>
+          </div>
+
+          <div class="bottom-nav-row">
+            <button class="btn-ghost" id="btnRetake" type="button">↻ 重新挑战本题库</button>
+            <button class="btn-ghost" id="btnSwitchClub" type="button">切换其他主队</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <canvas id="posterCanvas" width="1080" height="1620" class="hidden"></canvas>
+
+  <!-- 高清海报预览弹窗（兼容微信/手机长按保存 + 电脑一键下载） -->
+  <div class="poster-modal hidden" id="posterModal">
+    <div class="poster-modal-backdrop" id="posterModalBackdrop"></div>
+    <div class="poster-modal-content">
+      <div class="poster-modal-head">
+        <span class="poster-modal-title">专属鉴定海报预览</span>
+        <button class="poster-modal-close" id="btnClosePoster" type="button">✕</button>
+      </div>
+      <div class="poster-img-wrap">
+        <img id="posterPreviewImg" alt="主队鉴定海报" />
+      </div>
+      <p class="poster-modal-tip">手机/微信可直接长按图片保存相册</p>
+      <div class="poster-modal-actions">
+        <button class="btn-primary" id="btnDownloadPoster" type="button">下载高清原图 (PNG)</button>
+        <button class="btn-secondary" id="btnClosePoster2" type="button">返回</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js?v=5"></script>
+</body>
+</html>

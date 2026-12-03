@@ -1,0 +1,263 @@
+/**
+ * 2x 超清杂志封面级竖版晒图海报生成器（1080 × 1620 PNG）
+ * 纯前端 Canvas 渲染，零依赖，适配朋友圈、小红书与球迷群
+ */
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  let line = "";
+  let curY = y;
+  for (let i = 0; i < text.length; i++) {
+    const testLine = line + text[i];
+    if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+      ctx.fillText(line, x, curY);
+      line = text[i];
+      curY += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  if (line) {
+    ctx.fillText(line, x, curY);
+    curY += lineHeight;
+  }
+  return curY;
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function drawQrCode(ctx, text, x, y, size) {
+  if (typeof window.qrcode !== "function") return;
+  try {
+    const qr = window.qrcode(0, "M");
+    qr.addData(text);
+    qr.make();
+    const count = qr.getModuleCount();
+    const pad = 10;
+    const inner = size - pad * 2;
+    const cell = inner / count;
+
+    // 干净圆角白底衬托二维码，保证任意深色背景都秒扫
+    drawRoundedRect(ctx, x, y, size, size, 16);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+
+    ctx.fillStyle = "#0b0d12";
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) {
+          ctx.fillRect(
+            x + pad + c * cell,
+            y + pad + r * cell,
+            Math.ceil(cell),
+            Math.ceil(cell)
+          );
+        }
+      }
+    }
+  } catch {
+    // 忽略二维码生成异常
+  }
+}
+
+export async function exportResultPoster(canvas, report) {
+  const W = 1080;
+  const H = 1620;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  const { club, score, rank, stageStats, certCode } = report;
+  const crestImg = club.crest ? await loadImage(club.crest) : null;
+
+  // 1. 深邃双色渐变底
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, club.posterBg[0]);
+  bgGrad.addColorStop(1, club.posterBg[1]);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. 双极光氛围光晕（贴合主队真实双色）
+  const glow1 = ctx.createRadialGradient(W * 0.86, H * 0.14, 40, W * 0.86, H * 0.14, 620);
+  glow1.addColorStop(0, club.accentSoft);
+  glow1.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow1;
+  ctx.fillRect(0, 0, W, H);
+
+  // 3. 精致球衣斜纹暗纹 + 大号背景队徽水印
+  ctx.save();
+  ctx.globalAlpha = 0.055;
+  ctx.fillStyle = club.accent;
+  for (let i = -H; i < W + H; i += 140) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + 56, 0);
+    ctx.lineTo(i - 280, H);
+    ctx.lineTo(i - 336, H);
+    ctx.closePath();
+    ctx.fill();
+  }
+  if (crestImg) {
+    ctx.globalAlpha = 0.06;
+    ctx.drawImage(crestImg, W - 460, H - 720, 480, 480);
+  }
+  ctx.restore();
+
+  // 4. 外框细描边
+  drawRoundedRect(ctx, 48, 48, W - 96, H - 96, 36);
+  ctx.strokeStyle = "rgba(255,255,255,0.15)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 5. 顶栏俱乐部英文名 & 证书编号
+  ctx.fillStyle = club.accent;
+  ctx.font = "800 28px 'Segoe UI', 'PingFang SC', sans-serif";
+  ctx.fillText(club.enName, 108, 148);
+
+  ctx.fillStyle = "rgba(255,255,255,0.48)";
+  ctx.font = "600 22px 'Segoe UI', sans-serif";
+  ctx.fillText(`OFFICIAL CREDENTIAL · #${certCode}`, 108, 188);
+
+  // 右上角官方高清队徽
+  drawRoundedRect(ctx, W - 224, 96, 118, 118, 28);
+  ctx.fillStyle = "rgba(255,255,255,0.06)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.14)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  if (crestImg) {
+    ctx.drawImage(crestImg, W - 210, 110, 90, 90);
+  } else {
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 32px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(club.monogram, W - 165, 166);
+    ctx.textAlign = "left";
+  }
+
+  // 6. 主队大标题
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 54px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  ctx.fillText(`${club.name} · 死忠度大考`, 108, 300);
+
+  // 7. 巨大视觉核心分数
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 210px 'Segoe UI', sans-serif";
+  ctx.fillText(String(score), 102, 530);
+
+  const scoreWidth = ctx.measureText(String(score)).width;
+  ctx.fillStyle = "rgba(255,255,255,0.36)";
+  ctx.font = "700 46px 'Segoe UI', sans-serif";
+  ctx.fillText("/ 100", 120 + scoreWidth, 520);
+
+  // 8. 热梗段位称号胶囊
+  ctx.font = "800 40px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  const badgeText = rank.title;
+  const badgeW = ctx.measureText(badgeText).width + 76;
+  drawRoundedRect(ctx, 108, 582, badgeW, 78, 39);
+  ctx.fillStyle = club.accent;
+  ctx.fill();
+  ctx.fillStyle = club.id === "city" ? "#071018" : "#ffffff";
+  ctx.fillText(badgeText, 146, 635);
+
+  // 9. 专属判词
+  ctx.fillStyle = "rgba(245,247,251,0.88)";
+  ctx.font = "500 32px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  let nextY = wrapText(ctx, rank.verdict, 108, 728, W - 216, 54);
+
+  // 分割线
+  nextY = Math.max(nextY + 24, 920);
+  ctx.strokeStyle = "rgba(255,255,255,0.12)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(108, nextY);
+  ctx.lineTo(W - 108, nextY);
+  ctx.stroke();
+
+  // 10. 四阶段得分细项条
+  let barY = nextY + 64;
+  for (const st of stageStats) {
+    const pct = st.total > 0 ? st.correct / st.total : 0;
+    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.font = "600 26px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+    ctx.fillText(st.name, 108, barY);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(`${st.correct} / ${st.total}`, W - 108, barY);
+    ctx.textAlign = "left";
+
+    drawRoundedRect(ctx, 108, barY + 18, W - 216, 14, 7);
+    ctx.fillStyle = "rgba(255,255,255,0.1)";
+    ctx.fill();
+
+    if (pct > 0) {
+      drawRoundedRect(ctx, 108, barY + 18, Math.max(18, (W - 216) * pct), 14, 7);
+      const bGrad = ctx.createLinearGradient(108, 0, W - 108, 0);
+      bGrad.addColorStop(0, club.accent);
+      bGrad.addColorStop(1, club.accent2);
+      ctx.fillStyle = bGrad;
+      ctx.fill();
+    }
+    barY += 86;
+  }
+
+  // 11. 底部认证卡 + 右下角扫码直达二维码
+  const footerY = H - 252;
+  const footerH = 156;
+  drawRoundedRect(ctx, 108, footerY, W - 216, footerH, 24);
+  ctx.fillStyle = "rgba(255,255,255,0.05)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.12)";
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 34px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  ctx.fillText(`${club.name} · 死忠认证`, 144, footerY + 62);
+
+  ctx.fillStyle = club.accent;
+  ctx.font = "600 24px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  ctx.fillText(`击败了 ${rank.beat} 的同队球迷`, 144, footerY + 104);
+
+  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.font = "500 20px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  ctx.fillText("长按扫码 · 测测你是不是卧底 →", 144, footerY + 136);
+
+  // 自动编码当前站点真实网址，部署公网后即刻生效
+  const siteUrl = `${window.location.origin}${window.location.pathname}`;
+  const qrSize = 118;
+  drawQrCode(ctx, siteUrl, W - 108 - qrSize - 20, footerY + (footerH - qrSize) / 2, qrSize);
+
+  // 底部极简水印
+  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  ctx.font = "700 20px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("CLUB EXAM · 24 题主队死忠度深度鉴定", W / 2, H - 58);
+  ctx.textAlign = "left";
+
+  // 返回高清 DataURL 与建议文件名（供弹窗预览长按保存及一键下载）
+  return {
+    dataUrl: canvas.toDataURL("image/png"),
+    filename: `ClubExam_${club.id}_${score}pts.png`,
+  };
+}
