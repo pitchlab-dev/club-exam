@@ -1,7 +1,7 @@
 import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=10";
 import { QuizEngine } from "../engine/quiz_engine.js?v=10";
-import { exportResultPoster } from "./poster_generator.js?v=10";
-import { FEEDBACK_FORM_URL, NEXT_PRODUCT_URL } from "../config.js?v=10";
+import { exportResultPoster } from "./poster_generator.js?v=11";
+import { FEEDBACK_FORM_URL, NEXT_PRODUCT_URL } from "../config.js?v=11";
 import { trackEvent } from "../utils/analytics.js?v=10";
 import { ICONS } from "../utils/icons.js?v=10";
 

@@ -3,7 +3,7 @@
  */
 
 // 晒图海报底部展示的清晰易读访问地址（无 https:// 前缀更简洁）
-export const SITE_DISPLAY_URL = "pitchlab-dev.github.io/club-exam";
+export const SITE_DISPLAY_URL = "club-exam.pages.dev";
 
 // 页脚「题目纠错 / 球迷供题」外部问卷链接（腾讯问卷）
 export const FEEDBACK_FORM_URL = "https://wj.qq.com/s2/28941631/4mu2/";

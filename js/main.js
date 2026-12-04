@@ -1,4 +1,4 @@
-import { AppController } from "./ui/app_controller.js?v=10";
+import { AppController } from "./ui/app_controller.js?v=11";
 
 document.addEventListener("DOMContentLoaded", () => {
   new AppController();
