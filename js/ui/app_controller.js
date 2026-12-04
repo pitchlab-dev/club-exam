@@ -1,9 +1,9 @@
-import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=8";
-import { QuizEngine } from "../engine/quiz_engine.js?v=8";
-import { exportResultPoster } from "./poster_generator.js?v=8";
-import { FEEDBACK_FORM_URL, NEXT_PRODUCT_URL } from "../config.js?v=8";
-import { trackEvent } from "../utils/analytics.js?v=8";
-import { ICONS } from "../utils/icons.js?v=8";
+import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=10";
+import { QuizEngine } from "../engine/quiz_engine.js?v=10";
+import { exportResultPoster } from "./poster_generator.js?v=10";
+import { FEEDBACK_FORM_URL, NEXT_PRODUCT_URL } from "../config.js?v=10";
+import { trackEvent } from "../utils/analytics.js?v=10";
+import { ICONS } from "../utils/icons.js?v=10";
 
 const OPTION_KEYS = ["A", "B", "C", "D"];
 const VOTE_STORAGE_KEY = "club_exam_votes_v1";
@@ -41,6 +41,7 @@ export class AppController {
     this.homeToast = document.getElementById("homeToast");
 
     // Stage Intro
+    this.introClubMotto = document.getElementById("introClubMotto");
     this.introStageCode = document.getElementById("introStageCode");
     this.introStageTitle = document.getElementById("introStageTitle");
     this.introStageDesc = document.getElementById("introStageDesc");
@@ -53,6 +54,7 @@ export class AppController {
     this.quizCounter = document.getElementById("quizCounter");
     this.quizProgressFill = document.getElementById("quizProgressFill");
     this.questionCard = document.getElementById("questionCard");
+    this.quizWatermark = document.getElementById("quizWatermark");
     this.questionNum = document.getElementById("questionNum");
     this.questionPts = document.getElementById("questionPts");
     this.questionText = document.getElementById("questionText");
@@ -346,6 +348,12 @@ export class AppController {
   _showStageIntro(stageId, onDone) {
     clearTimeout(this._stageTimer);
     const st = this.engine.getStageInfo(stageId);
+    const club = this.engine.club;
+    if (this.introClubMotto && club) {
+      this.introClubMotto.textContent = club.motto
+        ? `${club.motto} · ${club.stadium || club.name}`
+        : club.enName;
+    }
     this.introStageCode.textContent = st.code;
     this.introStageTitle.textContent = st.name;
     this.introStageDesc.textContent = st.desc;
@@ -375,6 +383,9 @@ export class AppController {
     const saved = this.engine.answers[idx];
 
     this.quizClubCrest.src = this.engine.club.crest;
+    if (this.quizWatermark) {
+      this.quizWatermark.src = this.engine.club.crest;
+    }
     this.quizClubBadge.textContent = this.engine.club.enName;
     this.quizStagePill.textContent = `阶段 ${st.id} · ${st.short}`;
     this.quizCounter.textContent = `${String(idx + 1).padStart(2, "0")} / ${total}`;
@@ -406,6 +417,9 @@ export class AppController {
     this.engine.selectAnswer(optIdx);
     this.optionsList.querySelectorAll(".option-btn").forEach((b) => b.classList.remove("selected"));
     clickedBtn.classList.add("selected");
+    this.questionCard.classList.remove("pulse-pick");
+    void this.questionCard.offsetWidth;
+    this.questionCard.classList.add("pulse-pick");
 
     const prevStage = this.engine.getCurrentQuestion().stage;
 
@@ -413,7 +427,7 @@ export class AppController {
       this.questionCard.classList.add("switching");
       setTimeout(() => {
         this.engine.currentIndex += 1;
-        this.questionCard.classList.remove("switching");
+        this.questionCard.classList.remove("switching", "pulse-pick");
 
         if (this.engine.isFinished()) {
           this.isTransitioning = false;

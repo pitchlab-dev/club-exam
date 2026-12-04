@@ -1,4 +1,4 @@
-import { SITE_DISPLAY_URL } from "../config.js?v=8";
+import { SITE_DISPLAY_URL } from "../config.js?v=10";
 
 /**
  * 2x 超清杂志封面级竖版晒图海报生成器（1080 × 1620 PNG）

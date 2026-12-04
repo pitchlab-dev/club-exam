@@ -1,15 +1,17 @@
-import { CLUBS, STAGES } from "../data/clubs.js?v=8";
-import { QUESTIONS_BARCA } from "../data/questions_barca.js?v=8";
-import { QUESTIONS_CITY } from "../data/questions_city.js?v=8";
-import { QUESTIONS_BAYERN } from "../data/questions_bayern.js?v=8";
-import { QUESTIONS_MAN_UTD } from "../data/questions_man_utd.js?v=8";
-import { QUESTIONS_LIVERPOOL } from "../data/questions_liverpool.js?v=8";
-import { QUESTIONS_PSG } from "../data/questions_psg.js?v=8";
-import { QUESTIONS_ATLETICO } from "../data/questions_atletico.js?v=8";
-import { QUESTIONS_ARSENAL } from "../data/questions_arsenal.js?v=8";
+import { CLUBS, STAGES } from "../data/clubs.js?v=10";
+import { QUESTIONS_BARCA } from "../data/questions_barca.js?v=10";
+import { QUESTIONS_REAL_MADRID } from "../data/questions_real_madrid.js?v=10";
+import { QUESTIONS_CITY } from "../data/questions_city.js?v=10";
+import { QUESTIONS_BAYERN } from "../data/questions_bayern.js?v=10";
+import { QUESTIONS_MAN_UTD } from "../data/questions_man_utd.js?v=10";
+import { QUESTIONS_LIVERPOOL } from "../data/questions_liverpool.js?v=10";
+import { QUESTIONS_PSG } from "../data/questions_psg.js?v=10";
+import { QUESTIONS_ATLETICO } from "../data/questions_atletico.js?v=10";
+import { QUESTIONS_ARSENAL } from "../data/questions_arsenal.js?v=10";
 
 const QUESTION_BANK = {
   barca: QUESTIONS_BARCA,
+  real_madrid: QUESTIONS_REAL_MADRID,
   city: QUESTIONS_CITY,
   bayern: QUESTIONS_BAYERN,
   man_utd: QUESTIONS_MAN_UTD,

@@ -7,11 +7,11 @@
   <meta name="description" content="24 道 100% 绑定主队的名场面、全网热梗与骨灰细节大考，答完生成你的专属主队鉴定海报，敢来测测你是不是卧底吗？" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="CLUB EXAM · 你真的懂你的主队吗？" />
-  <meta property="og:description" content="巴萨 / 曼城 / 拜仁 / 曼联 / 利物浦 / 巴黎 / 马竞 / 阿森纳八大豪门 24 题深度死忠大考，测出你的主队段位与专属热梗称号！" />
+  <meta property="og:description" content="巴萨 / 皇马 / 曼城 / 拜仁 / 曼联 / 利物浦 / 巴黎 / 马竞 / 阿森纳九大豪门 24 题深度死忠大考，测出你的主队段位与专属热梗称号！" />
   <meta property="og:image" content="./assets/og-cover.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <title>CLUB EXAM · 主队死忠度深度大考</title>
-  <link rel="stylesheet" href="./styles/main.css?v=9" />
+  <link rel="stylesheet" href="./styles/main.css?v=10" />
   <script src="./js/lib/qrcode.min.js" defer></script>
 
   <!-- =======================================================================
@@ -42,10 +42,11 @@
   </script>
 </head>
 <body data-club="neutral">
-  <!-- 动态主队氛围极光背景 -->
+  <!-- 动态主队氛围极光背景 + 专属球衣暗纹 -->
   <div class="ambient-bg" aria-hidden="true">
     <div class="glow glow-primary"></div>
     <div class="glow glow-secondary"></div>
+    <div class="club-pattern"></div>
     <div class="noise-overlay"></div>
     <div class="pitch-grid"></div>
   </div>
@@ -76,7 +77,7 @@
 
       <div class="section-label">
         <span>选择你的主队开始大考</span>
-        <span class="label-meta">现已开放 8 大豪门 · 每队 24 题</span>
+        <span class="label-meta">现已开放 9 大豪门 · 每队 24 题</span>
       </div>
 
       <div class="club-grid" id="clubGrid"></div>
@@ -108,6 +109,7 @@
     <!-- 视图 2：阶段过场幕布 -->
     <section class="view view-stage-intro" id="viewStageIntro">
       <div class="stage-intro-card">
+        <p class="stage-motto" id="introClubMotto"></p>
         <p class="stage-code" id="introStageCode">STAGE 01 / 04</p>
         <h2 class="stage-title" id="introStageTitle">入门热身</h2>
         <p class="stage-desc" id="introStageDesc">先确认你不是刚刷到集锦的纯路人。</p>
@@ -134,6 +136,7 @@
       </div>
 
       <div class="question-card" id="questionCard">
+        <img class="quiz-watermark" id="quizWatermark" alt="" aria-hidden="true" />
         <div class="question-top-row">
           <span class="question-num" id="questionNum">Q01</span>
           <span class="question-pts" id="questionPts">+4 PTS</span>
@@ -279,6 +282,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=9"></script>
+  <script type="module" src="./js/main.js?v=10"></script>
 </body>
 </html>
