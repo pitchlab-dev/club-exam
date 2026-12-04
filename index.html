@@ -11,7 +11,7 @@
   <meta property="og:image" content="./assets/og-cover.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <title>CLUB EXAM · 主队死忠度深度大考</title>
-  <link rel="stylesheet" href="./styles/main.css?v=8" />
+  <link rel="stylesheet" href="./styles/main.css?v=9" />
   <script src="./js/lib/qrcode.min.js" defer></script>
 
   <!-- =======================================================================
@@ -159,13 +159,13 @@
       </div>
     </section>
 
-    <!-- 视图 4：高定成绩单与海报导出 -->
+    <!-- 视图 4：Apple Card 级居中高定成绩单 -->
     <section class="view view-result" id="viewResult">
       <div class="result-shell">
-        <!-- 左侧：高定成绩主卡 -->
+        <!-- 核心视觉焦点：悬浮深空玻璃主队认证卡（手机/电脑直接截屏即大片） -->
         <div class="result-card" id="resultCard">
           <div class="result-card-top">
-            <div>
+            <div class="result-meta-left">
               <p class="result-club-en" id="resClubEn">FC BARCELONA</p>
               <p class="result-cert-no" id="resCertNo">CERT #FCB-2026</p>
             </div>
@@ -183,69 +183,60 @@
             <p class="rank-verdict" id="resVerdict">判词加载中...</p>
           </div>
 
-          <!-- 四阶段得分细项 -->
+          <!-- 2×2 紧凑四阶段指标格 -->
           <div class="stage-breakdown" id="resBreakdown"></div>
 
-          <!-- 底部认证条 -->
+          <!-- 底部极简认证条 -->
           <div class="result-signature-row">
             <span class="sig-name" id="resSigDisplay">巴塞罗那 · 死忠认证</span>
             <span class="sig-beat" id="resBeatText">击败了 92% 的同队球迷</span>
           </div>
         </div>
 
-        <!-- 右侧：一键保存海报 + 复制带链接文案 + 错题解析 -->
-        <div class="result-actions-panel">
-          <div class="panel-box">
-            <div class="action-buttons">
-              <button class="btn-primary" id="btnExportPoster" type="button">
-                一键保存高清晒图海报 (PNG)
-              </button>
-              <button class="btn-secondary" id="btnCopyShare" type="button">
-                复制发群挑衅文案（带链接）
-              </button>
-            </div>
-            <p class="toast-msg" id="toastMsg"></p>
-          </div>
-
-          <div class="panel-box">
-            <div class="panel-header-row">
-              <h3 class="panel-title">答题复盘与解析</h3>
-              <span class="accuracy-pill" id="resAccuracy">答对 0 / 24</span>
-            </div>
-            <button class="btn-outline" id="btnToggleReview" type="button">展开全部 24 题解析与错题</button>
-
-            <!-- 错题筛选切换标签 -->
-            <div class="review-panel hidden" id="reviewPanel">
-              <div class="review-tabs" role="tablist">
-                <button class="review-tab active" id="tabReviewAll" type="button" data-filter="all">全部 (24)</button>
-                <button class="review-tab" id="tabReviewWrong" type="button" data-filter="wrong">仅看错题 (0)</button>
-              </div>
-              <div class="review-list" id="reviewList"></div>
-            </div>
-          </div>
-
-          <!-- 紧凑可交互 Phase 2 导流卡片 -->
-          <button class="panel-box phase2-cta" id="btnPhase2Cta" type="button">
-            <div class="phase2-main">
-              <span class="future-tag">NEXT · PITCHLAB</span>
-              <span class="phase2-title">主队专属浏览器新标签页 · 预约 / 供题</span>
-            </div>
-            <svg class="svg-icon phase2-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M5.5 3.5L10 8l-4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+        <!-- 主卡下方：仅保留 2 个极简胶囊核心按钮 -->
+        <div class="result-primary-actions">
+          <button class="btn-apple-primary" id="btnExportPoster" type="button">
+            保存高清海报
           </button>
-
-          <div class="bottom-nav-row">
-            <button class="btn-ghost btn-with-icon" id="btnRetake" type="button">
-              <svg class="svg-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M13.2 8a5.2 5.2 0 1 1-1.3-3.45" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                <path d="M13.2 2.8v2.6h-2.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <span>重新挑战本题库</span>
-            </button>
-            <button class="btn-ghost" id="btnSwitchClub" type="button">切换其他主队</button>
-          </div>
+          <button class="btn-apple-secondary" id="btnCopyShare" type="button">
+            复制挑衅文案
+          </button>
         </div>
+        <p class="toast-msg" id="toastMsg"></p>
+
+        <!-- 极轻文字工具条（无厚重灰盒，不与主卡抢戏） -->
+        <div class="result-utility-bar">
+          <button class="utility-link" id="btnToggleReview" type="button">查看解析</button>
+          <span class="utility-pill" id="resAccuracy">0 / 24</span>
+          <span class="utility-dot" aria-hidden="true">·</span>
+          <button class="utility-link btn-with-icon" id="btnRetake" type="button">
+            <svg class="svg-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M13.2 8a5.2 5.2 0 1 1-1.3-3.45" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M13.2 2.8v2.6h-2.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>重测</span>
+          </button>
+          <span class="utility-dot" aria-hidden="true">·</span>
+          <button class="utility-link" id="btnSwitchClub" type="button">换支主队</button>
+        </div>
+
+        <!-- 可折叠复盘解析抽屉（默认完全收起） -->
+        <div class="review-panel review-drawer hidden" id="reviewPanel">
+          <div class="review-tabs" role="tablist">
+            <button class="review-tab active" id="tabReviewAll" type="button" data-filter="all">全部 (24)</button>
+            <button class="review-tab" id="tabReviewWrong" type="button" data-filter="wrong">仅看错题 (0)</button>
+          </div>
+          <div class="review-list" id="reviewList"></div>
+        </div>
+
+        <!-- 页底极克制单行预约链接 -->
+        <button class="result-next-link" id="btnPhase2Cta" type="button">
+          <span class="future-tag">NEXT</span>
+          <span>主队新标签页预约 / 供题纠错</span>
+          <svg class="svg-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M5.5 3.5L10 8l-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
       </div>
     </section>
   </main>
@@ -288,6 +279,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=8"></script>
+  <script type="module" src="./js/main.js?v=9"></script>
 </body>
 </html>

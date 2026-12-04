@@ -154,9 +154,7 @@ export class AppController {
     // 复盘展开与筛选标签
     this.btnToggleReview.addEventListener("click", () => {
       const isHidden = this.reviewPanel.classList.toggle("hidden");
-      this.btnToggleReview.textContent = isHidden
-        ? "展开全部 24 题解析与错题"
-        : "收起答题解析";
+      this.btnToggleReview.textContent = isHidden ? "查看解析" : "收起解析";
     });
 
     this.tabReviewAll.addEventListener("click", () => this._setReviewFilter("all"));
@@ -460,7 +458,7 @@ export class AppController {
     this.resRankTitle.textContent = rank.title;
     this.resVerdict.textContent = rank.verdict;
     this.resBeatText.textContent = `击败了 ${rank.beat} 的同队球迷`;
-    this.resAccuracy.textContent = `答对 ${correctCount} / ${totalCount}`;
+    this.resAccuracy.textContent = `${correctCount} / ${totalCount}`;
     this.resSigDisplay.textContent = `${club.name} · 死忠认证`;
 
     // 四阶段战力条
@@ -486,7 +484,7 @@ export class AppController {
     this.tabReviewAll.textContent = `全部 (${totalCount})`;
     this.tabReviewWrong.textContent = `仅看错题 (${wrongCount})`;
     this.reviewPanel.classList.add("hidden");
-    this.btnToggleReview.textContent = "展开全部 24 题解析与错题";
+    this.btnToggleReview.textContent = "查看解析";
     this._setReviewFilter("all");
 
     this._switchView("result");
