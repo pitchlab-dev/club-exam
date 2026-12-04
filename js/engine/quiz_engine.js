@@ -1,12 +1,22 @@
-import { CLUBS, STAGES } from "../data/clubs.js?v=7";
-import { QUESTIONS_BARCA } from "../data/questions_barca.js";
-import { QUESTIONS_CITY } from "../data/questions_city.js";
-import { QUESTIONS_BAYERN } from "../data/questions_bayern.js";
+import { CLUBS, STAGES } from "../data/clubs.js?v=8";
+import { QUESTIONS_BARCA } from "../data/questions_barca.js?v=8";
+import { QUESTIONS_CITY } from "../data/questions_city.js?v=8";
+import { QUESTIONS_BAYERN } from "../data/questions_bayern.js?v=8";
+import { QUESTIONS_MAN_UTD } from "../data/questions_man_utd.js?v=8";
+import { QUESTIONS_LIVERPOOL } from "../data/questions_liverpool.js?v=8";
+import { QUESTIONS_PSG } from "../data/questions_psg.js?v=8";
+import { QUESTIONS_ATLETICO } from "../data/questions_atletico.js?v=8";
+import { QUESTIONS_ARSENAL } from "../data/questions_arsenal.js?v=8";
 
 const QUESTION_BANK = {
   barca: QUESTIONS_BARCA,
   city: QUESTIONS_CITY,
   bayern: QUESTIONS_BAYERN,
+  man_utd: QUESTIONS_MAN_UTD,
+  liverpool: QUESTIONS_LIVERPOOL,
+  psg: QUESTIONS_PSG,
+  atletico: QUESTIONS_ATLETICO,
+  arsenal: QUESTIONS_ARSENAL,
 };
 
 /**

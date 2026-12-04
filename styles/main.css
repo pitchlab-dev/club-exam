@@ -52,6 +52,51 @@ body[data-club="bayern"] {
   --accent-text: #ffffff;
 }
 
+/* 曼联主题：梦剧场红魔猩红 + 冠军金 */
+body[data-club="man_utd"] {
+  --accent: #da291c;
+  --accent-2: #fbe122;
+  --accent-glow: rgba(218, 41, 28, 0.32);
+  --accent-glow-2: rgba(251, 225, 34, 0.20);
+  --accent-text: #ffffff;
+}
+
+/* 利物浦主题：安菲尔德深红 + 利物鸟青绿 */
+body[data-club="liverpool"] {
+  --accent: #c8102e;
+  --accent-2: #00b2a9;
+  --accent-glow: rgba(200, 16, 46, 0.32);
+  --accent-glow-2: rgba(0, 178, 169, 0.24);
+  --accent-text: #ffffff;
+}
+
+/* 巴黎圣日耳曼主题：王子公园皇家蓝 + 埃菲尔红 */
+body[data-club="psg"] {
+  --accent: #2b6cb0;
+  --accent-2: #da291c;
+  --accent-glow: rgba(43, 108, 176, 0.34);
+  --accent-glow-2: rgba(218, 41, 28, 0.26);
+  --accent-text: #ffffff;
+}
+
+/* 马德里竞技主题：大都会红白条纹红 + 午夜深蓝 */
+body[data-club="atletico"] {
+  --accent: #cb3524;
+  --accent-2: #272e61;
+  --accent-glow: rgba(203, 53, 36, 0.32);
+  --accent-glow-2: rgba(39, 46, 97, 0.36);
+  --accent-text: #ffffff;
+}
+
+/* 阿森纳主题：酋长球场枪手红 + 海布里古铜金 */
+body[data-club="arsenal"] {
+  --accent: #ef0107;
+  --accent-2: #9c824a;
+  --accent-glow: rgba(239, 1, 7, 0.32);
+  --accent-glow-2: rgba(156, 130, 74, 0.26);
+  --accent-text: #ffffff;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -254,19 +299,25 @@ html, body {
   font-weight: 400;
 }
 
-/* 首批 3 支豪门卡片 */
+/* 八大豪门卡片网格：宽屏 4x2，中等屏 2x4，手机单列 */
 .club-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
   margin-bottom: 48px;
+}
+
+@media (max-width: 1100px) {
+  .club-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .club-card {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  padding: 26px 24px 24px;
+  padding: 22px 20px 20px;
   background: var(--surface);
   border: 1px solid var(--border);
   backdrop-filter: blur(16px);
@@ -275,7 +326,7 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 256px;
+  min-height: 240px;
 }
 
 .club-card::before {

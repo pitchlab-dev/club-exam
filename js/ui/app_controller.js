@@ -1,9 +1,9 @@
-import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=7";
-import { QuizEngine } from "../engine/quiz_engine.js?v=7";
-import { exportResultPoster } from "./poster_generator.js?v=7";
-import { FEEDBACK_FORM_URL, NEXT_PRODUCT_URL } from "../config.js?v=7";
-import { trackEvent } from "../utils/analytics.js?v=7";
-import { ICONS } from "../utils/icons.js?v=7";
+import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=8";
+import { QuizEngine } from "../engine/quiz_engine.js?v=8";
+import { exportResultPoster } from "./poster_generator.js?v=8";
+import { FEEDBACK_FORM_URL, NEXT_PRODUCT_URL } from "../config.js?v=8";
+import { trackEvent } from "../utils/analytics.js?v=8";
+import { ICONS } from "../utils/icons.js?v=8";
 
 const OPTION_KEYS = ["A", "B", "C", "D"];
 const VOTE_STORAGE_KEY = "club_exam_votes_v1";
