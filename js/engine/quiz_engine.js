@@ -1,4 +1,4 @@
-import { CLUBS, STAGES } from "../data/clubs.js?v=5";
+import { CLUBS, STAGES } from "../data/clubs.js?v=7";
 import { QUESTIONS_BARCA } from "../data/questions_barca.js";
 import { QUESTIONS_CITY } from "../data/questions_city.js";
 import { QUESTIONS_BAYERN } from "../data/questions_bayern.js";

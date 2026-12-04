@@ -1,3 +1,5 @@
+import { SITE_DISPLAY_URL } from "../config.js?v=7";
+
 /**
  * 2x 超清杂志封面级竖版晒图海报生成器（1080 × 1620 PNG）
  * 纯前端 Canvas 渲染，零依赖，适配朋友圈、小红书与球迷群
@@ -232,16 +234,16 @@ export async function exportResultPoster(canvas, report) {
   ctx.stroke();
 
   ctx.fillStyle = "#ffffff";
-  ctx.font = "800 34px 'PingFang SC', 'Microsoft YaHei', sans-serif";
-  ctx.fillText(`${club.name} · 死忠认证`, 144, footerY + 62);
+  ctx.font = "800 32px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  ctx.fillText(`${club.name} · 死忠认证`, 140, footerY + 54);
 
   ctx.fillStyle = club.accent;
-  ctx.font = "600 24px 'PingFang SC', 'Microsoft YaHei', sans-serif";
-  ctx.fillText(`击败了 ${rank.beat} 的同队球迷`, 144, footerY + 104);
+  ctx.font = "600 23px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  ctx.fillText(`击败了 ${rank.beat} 同队球迷 · 长按扫码来测`, 140, footerY + 94);
 
-  ctx.fillStyle = "rgba(255,255,255,0.45)";
-  ctx.font = "500 20px 'PingFang SC', 'Microsoft YaHei', sans-serif";
-  ctx.fillText("长按扫码 · 测测你是不是卧底 →", 144, footerY + 136);
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.font = "600 21px 'Segoe UI', 'PingFang SC', sans-serif";
+  ctx.fillText(SITE_DISPLAY_URL, 140, footerY + 132);
 
   // 自动编码当前站点真实网址，部署公网后即刻生效
   const siteUrl = `${window.location.origin}${window.location.pathname}`;
@@ -249,10 +251,10 @@ export async function exportResultPoster(canvas, report) {
   drawQrCode(ctx, siteUrl, W - 108 - qrSize - 20, footerY + (footerH - qrSize) / 2, qrSize);
 
   // 底部极简水印
-  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  ctx.fillStyle = "rgba(255,255,255,0.38)";
   ctx.font = "700 20px 'Segoe UI', sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("CLUB EXAM · 24 题主队死忠度深度鉴定", W / 2, H - 58);
+  ctx.fillText(`CLUB EXAM · PITCHLAB · ${SITE_DISPLAY_URL}`, W / 2, H - 58);
   ctx.textAlign = "left";
 
   // 返回高清 DataURL 与建议文件名（供弹窗预览长按保存及一键下载）
