@@ -11,7 +11,7 @@
   <meta property="og:image" content="./assets/og-cover.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <title>CLUB EXAM · 主队死忠度深度大考</title>
-  <link rel="stylesheet" href="./styles/main.css?v=10" />
+  <link rel="stylesheet" href="./styles/main.css?v=14" />
   <script src="./js/lib/qrcode.min.js" defer></script>
 
   <!-- =======================================================================
@@ -106,6 +106,36 @@
       <p class="home-toast" id="homeToast" aria-live="polite"></p>
     </section>
 
+    <!-- 视图 1.5：好友 PK 战书迎战卡（?pk=club-score 专属落地页） -->
+    <section class="view view-pk-invite" id="viewPkInvite">
+      <div class="pk-invite-shell">
+        <div class="pk-invite-card">
+          <p class="pk-eyebrow">FRIEND CHALLENGE · 好友战书</p>
+          <div class="pk-crest-wrap">
+            <img class="pk-crest-img" id="pkCrestImg" alt="主队队徽" />
+          </div>
+          <p class="pk-club-name" id="pkClubName">巴塞罗那 · 死忠度大考</p>
+          <div class="pk-score-wrap">
+            <span class="pk-score-label">好友成绩</span>
+            <div class="pk-score-num-row">
+              <span class="pk-score-num" id="pkTargetScore">87</span>
+              <span class="pk-score-max">/ 100</span>
+            </div>
+            <span class="pk-rank-pill" id="pkTargetRank">加泰凌晨守夜人</span>
+          </div>
+          <p class="pk-invite-desc" id="pkInviteDesc">
+            你的好友刚刚交出这份答卷，敢来 24 题硬碰硬破掉 TA 的纪录吗？
+          </p>
+          <button class="btn-apple-primary pk-accept-btn" id="btnAcceptPk" type="button">
+            接受挑战，立即开考
+          </button>
+          <button class="utility-link pk-switch-btn" id="btnPkSwitchClub" type="button">
+            换其他主队
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- 视图 2：阶段过场幕布 -->
     <section class="view view-stage-intro" id="viewStageIntro">
       <div class="stage-intro-card">
@@ -178,6 +208,7 @@
           </div>
 
           <div class="result-score-block">
+            <div class="pk-result-banner hidden" id="resPkBanner"></div>
             <div class="score-number-wrap">
               <span class="score-number" id="resScore">0</span>
               <span class="score-max">/ 100</span>
@@ -202,7 +233,7 @@
             保存高清海报
           </button>
           <button class="btn-apple-secondary" id="btnCopyShare" type="button">
-            复制挑衅文案
+            发起好友 PK
           </button>
         </div>
         <p class="toast-msg" id="toastMsg"></p>
@@ -269,6 +300,75 @@
     </div>
   </div>
 
+  <!-- 站内 0 秒秒开暗黑玻璃反馈弹窗（纠错 / 供题 / 催更 / 预约） -->
+  <div class="poster-modal hidden" id="feedbackModal" role="dialog" aria-modal="true" aria-label="纠错、供题与预约">
+    <div class="poster-modal-backdrop" id="feedbackModalBackdrop"></div>
+    <div class="feedback-modal-content">
+      <div class="poster-modal-head">
+        <span class="poster-modal-title">纠错 · 供题 · 预约</span>
+        <button class="poster-modal-close" id="btnCloseFeedback" type="button" aria-label="关闭">
+          <svg class="svg-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <form class="feedback-form" id="feedbackForm" novalidate>
+        <!-- 防机器人蜜罐字段（正常用户不可见） -->
+        <input type="text" name="botcheck" id="fbBotcheck" tabindex="-1" autocomplete="off" class="hidden" />
+
+        <div class="fb-field">
+          <label class="fb-label">你想反馈什么？</label>
+          <div class="fb-type-grid" id="fbTypeGrid" role="radiogroup">
+            <button type="button" class="fb-type-chip active" data-type="题目纠错">题目纠错</button>
+            <button type="button" class="fb-type-chip" data-type="我要供题">我要供题</button>
+            <button type="button" class="fb-type-chip" data-type="催更新球队">催更新球队</button>
+            <button type="button" class="fb-type-chip" data-type="预约新标签页">预约新标签页</button>
+          </div>
+        </div>
+
+        <div class="fb-field">
+          <label class="fb-label" for="fbClubInput">涉及哪支球队？</label>
+          <input
+            class="fb-input"
+            id="fbClubInput"
+            type="text"
+            maxlength="40"
+            placeholder="例如：巴塞罗那 / 切尔西 / 阿根廷"
+          />
+        </div>
+
+        <div class="fb-field">
+          <label class="fb-label" for="fbContentInput">具体内容</label>
+          <textarea
+            class="fb-textarea"
+            id="fbContentInput"
+            rows="4"
+            maxlength="600"
+            placeholder="纠错请写题号或关键词；供题请附题干与答案；预约可留邮箱或微信号"
+          ></textarea>
+        </div>
+
+        <p class="fb-status-msg" id="fbStatusMsg" aria-live="polite"></p>
+
+        <div class="fb-actions">
+          <button class="btn-apple-primary fb-submit-btn" id="btnSubmitFeedback" type="submit">
+            提交反馈
+          </button>
+          <a
+            class="fb-fallback-link"
+            id="fbFallbackLink"
+            href="https://wj.qq.com/s2/28941631/4mu2/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            或打开外部问卷
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 考场退出二次确认弹窗（防误触） -->
   <div class="poster-modal hidden" id="exitModal" role="dialog" aria-modal="true" aria-label="确认退出考场">
     <div class="poster-modal-backdrop" id="exitModalBackdrop"></div>
@@ -282,6 +382,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=12"></script>
+  <script type="module" src="./js/main.js?v=15"></script>
 </body>
 </html>

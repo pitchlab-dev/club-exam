@@ -1,12 +1,13 @@
 import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=10";
 import { QuizEngine } from "../engine/quiz_engine.js?v=12";
 import { exportResultPoster } from "./poster_generator.js?v=11";
-import { FEEDBACK_FORM_URL, NEXT_PRODUCT_URL } from "../config.js?v=11";
+import { FEEDBACK_ACCESS_KEY, FEEDBACK_FORM_URL, NEXT_PRODUCT_URL } from "../config.js?v=15";
 import { trackEvent } from "../utils/analytics.js?v=10";
 import { ICONS } from "../utils/icons.js?v=10";
 
 const OPTION_KEYS = ["A", "B", "C", "D"];
 const VOTE_STORAGE_KEY = "club_exam_votes_v1";
+const FEEDBACK_COOLDOWN_MS = 30000;
 
 /**
  * UI 交互与视图流转控制器
@@ -15,6 +16,7 @@ export class AppController {
   constructor() {
     this.engine = new QuizEngine();
     this.lastReport = null;
+    this.pkChallenge = null;
     this.reviewFilter = "all";
     this.isTransitioning = false;
     this._stageTimer = null;
@@ -23,12 +25,13 @@ export class AppController {
     this._cacheDom();
     this._bindGlobalEvents();
     this._renderHome();
-    this._checkDemoPreview();
+    this._checkUrlEntry();
   }
 
   _cacheDom() {
     this.views = {
       home: document.getElementById("viewHome"),
+      pkInvite: document.getElementById("viewPkInvite"),
       intro: document.getElementById("viewStageIntro"),
       quiz: document.getElementById("viewQuiz"),
       result: document.getElementById("viewResult"),
@@ -39,6 +42,15 @@ export class AppController {
     this.upcomingGrid = document.getElementById("upcomingGrid");
     this.btnFooterFeedback = document.getElementById("btnFooterFeedback");
     this.homeToast = document.getElementById("homeToast");
+
+    // PK Invite
+    this.pkCrestImg = document.getElementById("pkCrestImg");
+    this.pkClubName = document.getElementById("pkClubName");
+    this.pkTargetScore = document.getElementById("pkTargetScore");
+    this.pkTargetRank = document.getElementById("pkTargetRank");
+    this.pkInviteDesc = document.getElementById("pkInviteDesc");
+    this.btnAcceptPk = document.getElementById("btnAcceptPk");
+    this.btnPkSwitchClub = document.getElementById("btnPkSwitchClub");
 
     // Stage Intro
     this.introClubMotto = document.getElementById("introClubMotto");
@@ -66,6 +78,7 @@ export class AppController {
     this.resClubEn = document.getElementById("resClubEn");
     this.resCertNo = document.getElementById("resCertNo");
     this.resCrestImg = document.getElementById("resCrestImg");
+    this.resPkBanner = document.getElementById("resPkBanner");
     this.resScore = document.getElementById("resScore");
     this.resRankTitle = document.getElementById("resRankTitle");
     this.resVerdict = document.getElementById("resVerdict");
@@ -100,6 +113,20 @@ export class AppController {
     this.exitModalDesc = document.getElementById("exitModalDesc");
     this.btnCancelExit = document.getElementById("btnCancelExit");
     this.btnConfirmExit = document.getElementById("btnConfirmExit");
+
+    this.feedbackModal = document.getElementById("feedbackModal");
+    this.feedbackModalBackdrop = document.getElementById("feedbackModalBackdrop");
+    this.btnCloseFeedback = document.getElementById("btnCloseFeedback");
+    this.feedbackForm = document.getElementById("feedbackForm");
+    this.fbBotcheck = document.getElementById("fbBotcheck");
+    this.fbTypeGrid = document.getElementById("fbTypeGrid");
+    this.fbClubInput = document.getElementById("fbClubInput");
+    this.fbContentInput = document.getElementById("fbContentInput");
+    this.fbStatusMsg = document.getElementById("fbStatusMsg");
+    this.btnSubmitFeedback = document.getElementById("btnSubmitFeedback");
+    this.fbFallbackLink = document.getElementById("fbFallbackLink");
+    this._selectedFeedbackType = "题目纠错";
+    this._lastFeedbackTs = 0;
   }
 
   _bindGlobalEvents() {
@@ -139,15 +166,26 @@ export class AppController {
     });
 
     // 复制挑衅文案（自动带当前页面链接）
+    this.btnAcceptPk.addEventListener("click", () => {
+      if (!this.pkChallenge) return;
+      this.startExam(this.pkChallenge.clubId);
+    });
+
+    this.btnPkSwitchClub.addEventListener("click", () => {
+      this.goHome();
+    });
+
     this.btnCopyShare.addEventListener("click", async () => {
       if (!this.lastReport) return;
       const { club, score, rank } = this.lastReport;
-      trackEvent("share_click", { club: club.id, type: "copy" });
-      const shareUrl = `${window.location.origin}${window.location.pathname}`;
-      const text = `我在【${club.name} · 24题主队死忠大考】考了 ${score}/100 分，获得「${rank.title}」认证！击败 ${rank.beat} 同队球迷，敢来测测你是不是卧底吗？\n考场直达：${shareUrl}`;
+      const isPk = Boolean(this.pkChallenge && this.pkChallenge.clubId === club.id);
+      trackEvent("share_click", { club: club.id, type: "pk_copy", is_pk: isPk });
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      const pkUrl = `${baseUrl}?pk=${club.id}-${score}`;
+      const text = `我在【${club.name} · 死忠度大考】考了 ${score}/100 分，拿到「${rank.title}」认证！敢来破我的纪录吗？\n接受挑战：${pkUrl}`;
       try {
         await navigator.clipboard.writeText(text);
-        this._showToast("带链接的挑衅文案已复制，快去球迷群开团！");
+        this._showToast("PK 战书链接已复制，快甩进群里看谁敢接招！");
       } catch {
         this._showToast("复制失败，请手动截图分享");
       }
@@ -162,25 +200,36 @@ export class AppController {
     this.tabReviewAll.addEventListener("click", () => this._setReviewFilter("all"));
     this.tabReviewWrong.addEventListener("click", () => this._setReviewFilter("wrong"));
 
-    // 页脚纠错/供题 CTA
-    this.btnFooterFeedback.addEventListener("click", () => {
-      trackEvent("cta_click", { target: "footer_feedback" });
-      if (FEEDBACK_FORM_URL) {
-        window.open(FEEDBACK_FORM_URL, "_blank", "noopener,noreferrer");
-      } else {
-        this._showHomeToast("供题与纠错问卷入口即将开放，欢迎先在评论区留言！");
-      }
+    // 站内 0 秒秒开暗黑反馈弹窗
+    const closeFeedbackModal = () => this.feedbackModal.classList.add("hidden");
+    this.btnCloseFeedback.addEventListener("click", closeFeedbackModal);
+    this.feedbackModalBackdrop.addEventListener("click", closeFeedbackModal);
+    if (this.fbFallbackLink && FEEDBACK_FORM_URL) {
+      this.fbFallbackLink.href = FEEDBACK_FORM_URL;
+    }
+
+    this.fbTypeGrid.querySelectorAll(".fb-type-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        this._setFeedbackType(chip.dataset.type || "题目纠错");
+      });
     });
 
-    // 结果页 Phase 2 导流 CTA
+    this.feedbackForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      this._handleFeedbackSubmit();
+    });
+
+    // 页脚纠错/供题 CTA -> 站内秒开弹窗
+    this.btnFooterFeedback.addEventListener("click", () => {
+      trackEvent("cta_click", { target: "footer_feedback" });
+      this._openFeedbackModal("题目纠错");
+    });
+
+    // 结果页 Phase 2 导流 CTA -> 站内秒开弹窗（自动带入当前主队）
     this.btnPhase2Cta.addEventListener("click", () => {
       trackEvent("cta_click", { target: "phase2_banner" });
-      const targetUrl = NEXT_PRODUCT_URL || FEEDBACK_FORM_URL;
-      if (targetUrl) {
-        window.open(targetUrl, "_blank", "noopener,noreferrer");
-      } else {
-        this._showToast("主队浏览器新标签页工坊正在打磨中，敬请期待！");
-      }
+      const clubName = this.engine.club ? this.engine.club.name : "";
+      this._openFeedbackModal("预约新标签页", clubName);
     });
 
     this.btnRetake.addEventListener("click", () => {
@@ -198,7 +247,8 @@ export class AppController {
   _isAnyModalOpen() {
     return (
       !this.posterModal.classList.contains("hidden") ||
-      !this.exitModal.classList.contains("hidden")
+      !this.exitModal.classList.contains("hidden") ||
+      !this.feedbackModal.classList.contains("hidden")
     );
   }
 
@@ -207,6 +257,7 @@ export class AppController {
       if (e.key === "Escape") {
         this.posterModal.classList.add("hidden");
         this.exitModal.classList.add("hidden");
+        this.feedbackModal.classList.add("hidden");
       }
       return;
     }
@@ -261,9 +312,33 @@ export class AppController {
   goHome() {
     clearTimeout(this._stageTimer);
     this.isTransitioning = false;
+    this.pkChallenge = null;
+    if (window.location.search) {
+      try {
+        window.history.replaceState({}, "", window.location.pathname);
+      } catch {
+        // 忽略受限环境下的 history 异常
+      }
+    }
     document.body.dataset.club = "neutral";
     this.topbarStatus.innerHTML = `<span class="status-pill">24 题 · 深度鉴定</span>`;
     this._switchView("home");
+  }
+
+  _showPkInvite(clubId, score) {
+    const club = CLUBS.find((c) => c.id === clubId);
+    if (!club) return;
+    this.pkChallenge = { clubId, score };
+    const targetRank = club.ranks.find((r) => score >= r.min) || club.ranks[club.ranks.length - 1];
+
+    document.body.dataset.club = club.id;
+    this.topbarStatus.innerHTML = `<span class="status-pill">${club.name} · 好友战书</span>`;
+    this.pkCrestImg.src = club.crest;
+    this.pkClubName.textContent = `${club.name} · 死忠度大考`;
+    this.pkTargetScore.textContent = String(score);
+    this.pkTargetRank.textContent = targetRank.title;
+    this.pkInviteDesc.textContent = `你的好友在${club.stadium || club.name}交出这份答卷，敢来 24 题硬碰硬破掉 TA 的纪录吗？`;
+    this._switchView("pkInvite");
   }
 
   _renderHome() {
@@ -335,10 +410,16 @@ export class AppController {
   }
 
   startExam(clubId) {
+    if (this.pkChallenge && this.pkChallenge.clubId !== clubId) {
+      this.pkChallenge = null;
+    }
     this.engine.startClub(clubId);
-    trackEvent("exam_start", { club: clubId });
+    const isPk = Boolean(this.pkChallenge && this.pkChallenge.clubId === clubId);
+    trackEvent("exam_start", { club: clubId, is_pk: isPk });
     document.body.dataset.club = clubId;
-    this.topbarStatus.innerHTML = `<span class="status-pill">${this.engine.club.name} · 考场进行中</span>`;
+    this.topbarStatus.innerHTML = isPk
+      ? `<span class="status-pill">${this.engine.club.name} · 目标超越 ${this.pkChallenge.score} 分</span>`
+      : `<span class="status-pill">${this.engine.club.name} · 考场进行中</span>`;
     this._showStageIntro(1, () => {
       this._switchView("quiz");
       this._renderCurrentQuestion();
@@ -461,8 +542,37 @@ export class AppController {
     this.lastReport = report;
     const { club, score, correctCount, totalCount, rank, stageStats, certCode } = report;
 
+    const isPk = Boolean(this.pkChallenge && this.pkChallenge.clubId === club.id);
+    let pkResult = "none";
+    if (isPk) {
+      const diff = score - this.pkChallenge.score;
+      this.resPkBanner.className = "pk-result-banner";
+      if (diff > 0) {
+        pkResult = "win";
+        this.resPkBanner.classList.add("pk-win");
+        this.resPkBanner.innerHTML = `${ICONS.check}<span>挑战成功 · 领先好友 +${diff} 分</span>`;
+      } else if (diff === 0) {
+        pkResult = "draw";
+        this.resPkBanner.classList.add("pk-draw");
+        this.resPkBanner.innerHTML = `<span>平分秋色 · 与好友同为 ${score} 分</span>`;
+      } else {
+        pkResult = "lose";
+        this.resPkBanner.classList.add("pk-lose");
+        this.resPkBanner.innerHTML = `<span>惜败好友 · 仅差 ${Math.abs(diff)} 分</span>`;
+      }
+    } else {
+      this.resPkBanner.className = "pk-result-banner hidden";
+      this.resPkBanner.innerHTML = "";
+    }
+
     if (!isDemo) {
-      trackEvent("exam_finish", { club: club.id, score, rank: rank.title });
+      trackEvent("exam_finish", {
+        club: club.id,
+        score,
+        rank: rank.title,
+        is_pk: isPk,
+        pk_result: pkResult,
+      });
     }
 
     this.topbarStatus.innerHTML = `<span class="status-pill">${club.name} · 鉴定完成</span>`;
@@ -560,6 +670,97 @@ export class AppController {
     requestAnimationFrame(step);
   }
 
+  _setFeedbackType(type) {
+    this._selectedFeedbackType = type;
+    this.fbTypeGrid.querySelectorAll(".fb-type-chip").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.type === type);
+    });
+  }
+
+  _openFeedbackModal(defaultType = "题目纠错", prefillClub = "") {
+    this._setFeedbackType(defaultType);
+    if (prefillClub && !this.fbClubInput.value.trim()) {
+      this.fbClubInput.value = prefillClub;
+    }
+    this.fbStatusMsg.textContent = "";
+    this.fbStatusMsg.className = "fb-status-msg";
+    this.btnSubmitFeedback.disabled = false;
+    this.btnSubmitFeedback.textContent = "提交反馈";
+    this.feedbackModal.classList.remove("hidden");
+  }
+
+  async _handleFeedbackSubmit() {
+    // 1. 防机器人蜜罐校验
+    if (this.fbBotcheck && this.fbBotcheck.value) {
+      this.feedbackModal.classList.add("hidden");
+      return;
+    }
+
+    // 2. 30 秒防连刷节流
+    const now = Date.now();
+    if (now - this._lastFeedbackTs < FEEDBACK_COOLDOWN_MS) {
+      const waitSec = Math.ceil((FEEDBACK_COOLDOWN_MS - (now - this._lastFeedbackTs)) / 1000);
+      this.fbStatusMsg.textContent = `提交太频繁了，请 ${waitSec} 秒后再试`;
+      this.fbStatusMsg.className = "fb-status-msg fb-err";
+      return;
+    }
+
+    const club = this.fbClubInput.value.trim() || "未填写";
+    const content = this.fbContentInput.value.trim();
+    if (content.length < 2) {
+      this.fbStatusMsg.textContent = "请至少填写 2 个字的具体内容";
+      this.fbStatusMsg.className = "fb-status-msg fb-err";
+      this.fbContentInput.focus();
+      return;
+    }
+
+    // 3. 若尚未配置 Web3Forms Key，优雅提示并保留外部问卷兜底
+    if (!FEEDBACK_ACCESS_KEY) {
+      this.fbStatusMsg.textContent = "站内直投通道尚未配置密钥，可点击下方「打开外部问卷」提交";
+      this.fbStatusMsg.className = "fb-status-msg fb-err";
+      return;
+    }
+
+    this.btnSubmitFeedback.disabled = true;
+    this.btnSubmitFeedback.textContent = "提交中...";
+    this.fbStatusMsg.textContent = "";
+
+    try {
+      const res = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          access_key: FEEDBACK_ACCESS_KEY,
+          subject: `[CLUB EXAM] ${this._selectedFeedbackType} · ${club}`,
+          from_name: "CLUB EXAM 球迷反馈",
+          type: this._selectedFeedbackType,
+          club,
+          message: content,
+          page: window.location.href,
+        }),
+      });
+      const data = await res.json();
+      if (data && data.success) {
+        this._lastFeedbackTs = Date.now();
+        trackEvent("feedback_submit", { type: this._selectedFeedbackType, club });
+        this.fbContentInput.value = "";
+        this.fbStatusMsg.textContent = "已收到，多谢老哥的反馈！";
+        this.fbStatusMsg.className = "fb-status-msg fb-ok";
+        setTimeout(() => {
+          this.feedbackModal.classList.add("hidden");
+        }, 1100);
+      } else {
+        throw new Error("submit failed");
+      }
+    } catch {
+      this.fbStatusMsg.textContent = "网络波动提交失败，可重试或点下方「外部问卷」提交";
+      this.fbStatusMsg.className = "fb-status-msg fb-err";
+    } finally {
+      this.btnSubmitFeedback.disabled = false;
+      this.btnSubmitFeedback.textContent = "提交反馈";
+    }
+  }
+
   _showToast(msg) {
     this.toastMsg.textContent = msg;
     clearTimeout(this._toastTimer);
@@ -593,19 +794,41 @@ export class AppController {
     }
   }
 
-  _checkDemoPreview() {
+  _parsePkParam(raw) {
+    if (!raw) return null;
+    const match = /^([a-z_]+)-(\d{1,3})$/.exec(raw.trim());
+    if (!match) return null;
+    const clubId = match[1];
+    const score = Number(match[2]);
+    if (!CLUBS.some((c) => c.id === clubId)) return null;
+    if (!Number.isInteger(score) || score < 0 || score > 100) return null;
+    return { clubId, score };
+  }
+
+  _checkUrlEntry() {
     const params = new URLSearchParams(window.location.search);
+    const pk = this._parsePkParam(params.get("pk"));
     const demoClub = params.get("demo");
-    if (!demoClub || !CLUBS.some((c) => c.id === demoClub)) return;
-    this.engine.startClub(demoClub);
-    document.body.dataset.club = demoClub;
-    const perfect = params.get("perfect") === "1";
-    this.engine.questions.forEach((q, i) => {
-      this.engine.answers[i] = perfect || i < 22 ? q.answer : (q.answer + 1) % 4;
-    });
-    this._renderResult(true);
-    if (params.get("poster") !== "0") {
-      this.btnExportPoster.click();
+
+    if (demoClub && CLUBS.some((c) => c.id === demoClub)) {
+      if (pk && pk.clubId === demoClub) {
+        this.pkChallenge = pk;
+      }
+      this.engine.startClub(demoClub);
+      document.body.dataset.club = demoClub;
+      const perfect = params.get("perfect") === "1";
+      this.engine.questions.forEach((q, i) => {
+        this.engine.answers[i] = perfect || i < 22 ? q.answer : (q.answer + 1) % 4;
+      });
+      this._renderResult(true);
+      if (params.get("poster") !== "0") {
+        this.btnExportPoster.click();
+      }
+      return;
+    }
+
+    if (pk) {
+      this._showPkInvite(pk.clubId, pk.score);
     }
   }
 }
