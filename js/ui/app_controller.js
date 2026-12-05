@@ -1,6 +1,6 @@
-import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=21";
-import { QuizEngine } from "../engine/quiz_engine.js?v=21";
-import { exportResultPoster } from "./poster_generator.js?v=21";
+import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=22";
+import { QuizEngine } from "../engine/quiz_engine.js?v=22";
+import { exportResultPoster } from "./poster_generator.js?v=22";
 import {
   FEEDBACK_ACCESS_KEY,
   FEEDBACK_FORM_URL,
@@ -9,9 +9,10 @@ import {
   AUTHOR_XHS_ID,
   AUTHOR_WECHAT_MP_NAME,
   AUTHOR_WECHAT_QR,
-} from "../config.js?v=21";
-import { trackEvent } from "../utils/analytics.js?v=21";
-import { ICONS } from "../utils/icons.js?v=21";
+} from "../config.js?v=22";
+import { trackEvent } from "../utils/analytics.js?v=22";
+import { ICONS } from "../utils/icons.js?v=22";
+import { safeStorageGetJson, safeStorageSetJson } from "../utils/storage.js?v=22";
 
 const OPTION_KEYS = ["A", "B", "C", "D"];
 const VOTE_STORAGE_KEY = "club_exam_votes_v1";
@@ -27,13 +28,45 @@ export class AppController {
     this.pkChallenge = null;
     this.reviewFilter = "all";
     this.isTransitioning = false;
+    this._isLoadingExam = false;
+    this._isExportingPoster = false;
     this._stageTimer = null;
+    this._pickTimer1 = null;
+    this._pickTimer2 = null;
+    this._posterCache = { key: null, poster: null };
     this.votes = this._loadVotes();
 
     this._cacheDom();
     this._bindGlobalEvents();
     this._renderHome();
     this._checkUrlEntry();
+  }
+
+  _on(el, event, handler) {
+    if (el && typeof el.addEventListener === "function") {
+      el.addEventListener(event, handler);
+    }
+  }
+
+  _clearExamTimers() {
+    clearTimeout(this._stageTimer);
+    clearTimeout(this._pickTimer1);
+    clearTimeout(this._pickTimer2);
+    this._stageTimer = null;
+    this._pickTimer1 = null;
+    this._pickTimer2 = null;
+  }
+
+  _releasePosterCache() {
+    this._posterCache = { key: null, poster: null };
+    this._latestPoster = null;
+    if (this.posterPreviewImg) {
+      this.posterPreviewImg.removeAttribute("src");
+    }
+    if (this.posterCanvas) {
+      this.posterCanvas.width = 1;
+      this.posterCanvas.height = 1;
+    }
   }
 
   _cacheDom() {
@@ -151,52 +184,86 @@ export class AppController {
   }
 
   _bindGlobalEvents() {
-    this.brandHome.addEventListener("click", () => this._requestExitToHome());
-    this.btnExitExam.addEventListener("click", () => this._requestExitToHome());
-    this.btnPrev.addEventListener("click", () => this._prevQuestion());
+    this._on(this.brandHome, "click", () => this._requestExitToHome());
+    this._on(this.btnExitExam, "click", () => this._requestExitToHome());
+    this._on(this.btnPrev, "click", () => this._prevQuestion());
 
     // 退出二次确认弹窗
-    const closeExitModal = () => this.exitModal.classList.add("hidden");
-    this.btnCancelExit.addEventListener("click", closeExitModal);
-    this.exitModalBackdrop.addEventListener("click", closeExitModal);
-    this.btnConfirmExit.addEventListener("click", () => {
+    const closeExitModal = () => this.exitModal && this.exitModal.classList.add("hidden");
+    this._on(this.btnCancelExit, "click", closeExitModal);
+    this._on(this.exitModalBackdrop, "click", closeExitModal);
+    this._on(this.btnConfirmExit, "click", () => {
       closeExitModal();
       this.goHome();
     });
 
-    // 海报预览与下载
-    this.btnExportPoster.addEventListener("click", async () => {
-      if (!this.lastReport) return;
-      trackEvent("share_click", { club: this.lastReport.club.id, type: "poster" });
-      this._latestPoster = await exportResultPoster(this.posterCanvas, this.lastReport);
-      this.posterPreviewImg.src = this._latestPoster.dataUrl;
-      this.posterModal.classList.remove("hidden");
+    // 海报预览与下载（内存级缓存复用 + 防 OOM / 防重复点击 + 全链路异常兜底）
+    this._on(this.btnExportPoster, "click", async () => {
+      if (!this.lastReport || this._isExportingPoster) return;
+      const { club, score, certCode } = this.lastReport;
+      const cacheKey = `${club.id}_${score}_${certCode}`;
+      trackEvent("share_click", { club: club.id, type: "poster" });
+
+      if (this._posterCache.key === cacheKey && this._posterCache.poster) {
+        this._latestPoster = this._posterCache.poster;
+        if (this.posterPreviewImg) this.posterPreviewImg.src = this._latestPoster.dataUrl;
+        if (this.posterModal) this.posterModal.classList.remove("hidden");
+        return;
+      }
+
+      this._isExportingPoster = true;
+      const originLabel = this.btnExportPoster ? this.btnExportPoster.textContent : "保存高清海报";
+      if (this.btnExportPoster) {
+        this.btnExportPoster.disabled = true;
+        this.btnExportPoster.textContent = "海报生成中...";
+      }
+
+      try {
+        const poster = await exportResultPoster(this.posterCanvas, this.lastReport);
+        this._posterCache = { key: cacheKey, poster };
+        this._latestPoster = poster;
+        if (this.posterPreviewImg) this.posterPreviewImg.src = poster.dataUrl;
+        if (this.posterModal) this.posterModal.classList.remove("hidden");
+      } catch {
+        this._showToast("海报生成遇到波动，请重试或直接截屏保存成绩单");
+      } finally {
+        this._isExportingPoster = false;
+        if (this.btnExportPoster) {
+          this.btnExportPoster.disabled = false;
+          this.btnExportPoster.textContent = originLabel;
+        }
+      }
     });
 
-    const closePosterModal = () => this.posterModal.classList.add("hidden");
-    this.btnClosePoster.addEventListener("click", closePosterModal);
-    this.btnClosePoster2.addEventListener("click", closePosterModal);
-    this.posterModalBackdrop.addEventListener("click", closePosterModal);
-    this.btnDownloadPoster.addEventListener("click", () => {
+    const closePosterModal = () => this.posterModal && this.posterModal.classList.add("hidden");
+    this._on(this.btnClosePoster, "click", closePosterModal);
+    this._on(this.btnClosePoster2, "click", closePosterModal);
+    this._on(this.posterModalBackdrop, "click", closePosterModal);
+    this._on(this.btnDownloadPoster, "click", () => {
       if (!this._latestPoster) return;
-      const link = document.createElement("a");
-      link.download = this._latestPoster.filename;
-      link.href = this._latestPoster.dataUrl;
-      link.click();
-      this._showToast("高清原图已开始下载！");
+      try {
+        const link = document.createElement("a");
+        link.download = this._latestPoster.filename;
+        link.href = this._latestPoster.dataUrl;
+        link.click();
+        this._showToast("高清原图已开始下载！");
+      } catch {
+        this._showToast("请长按上方海报图片保存到相册");
+      }
     });
 
-    // 复制挑衅文案（自动带当前页面链接）
-    this.btnAcceptPk.addEventListener("click", () => {
+    // PK 迎战页操作（防御性判空，兼容旧版 HTML 缓存）
+    this._on(this.btnAcceptPk, "click", () => {
       if (!this.pkChallenge) return;
       this.startExam(this.pkChallenge.clubId);
     });
 
-    this.btnPkSwitchClub.addEventListener("click", () => {
+    this._on(this.btnPkSwitchClub, "click", () => {
       this.goHome();
     });
 
-    this.btnCopyShare.addEventListener("click", async () => {
+    // 复制挑衅文案（自动带当前页面链接）
+    this._on(this.btnCopyShare, "click", async () => {
       if (!this.lastReport) return;
       const { club, score, rank } = this.lastReport;
       const isPk = Boolean(this.pkChallenge && this.pkChallenge.clubId === club.id);
@@ -205,6 +272,9 @@ export class AppController {
       const pkUrl = `${baseUrl}?pk=${club.id}-${score}`;
       const text = `我在【${club.name} · 死忠度大考】考了 ${score}/100 分，拿到「${rank.title}」认证！敢来破我的纪录吗？\n接受挑战：${pkUrl}`;
       try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) {
+          throw new Error("clipboard unavailable");
+        }
         await navigator.clipboard.writeText(text);
         this._showToast("PK 战书链接已复制，快甩进群里看谁敢接招！");
       } catch {
@@ -213,113 +283,120 @@ export class AppController {
     });
 
     // 复盘展开与筛选标签
-    this.btnToggleReview.addEventListener("click", () => {
+    this._on(this.btnToggleReview, "click", () => {
+      if (!this.reviewPanel || !this.btnToggleReview) return;
       const isHidden = this.reviewPanel.classList.toggle("hidden");
       this.btnToggleReview.textContent = isHidden ? "查看解析" : "收起解析";
     });
 
-    this.tabReviewAll.addEventListener("click", () => this._setReviewFilter("all"));
-    this.tabReviewWrong.addEventListener("click", () => this._setReviewFilter("wrong"));
+    this._on(this.tabReviewAll, "click", () => this._setReviewFilter("all"));
+    this._on(this.tabReviewWrong, "click", () => this._setReviewFilter("wrong"));
 
     // 关注作者暗黑玻璃弹窗（小红书一键复制 + 预留公众号二维码）
-    const closeAuthorModal = () => this.authorModal.classList.add("hidden");
-    this.btnCloseAuthor.addEventListener("click", closeAuthorModal);
-    this.authorModalBackdrop.addEventListener("click", closeAuthorModal);
+    const closeAuthorModal = () => this.authorModal && this.authorModal.classList.add("hidden");
+    this._on(this.btnCloseAuthor, "click", closeAuthorModal);
+    this._on(this.authorModalBackdrop, "click", closeAuthorModal);
 
     if (this.authorXhsName) this.authorXhsName.textContent = AUTHOR_XHS_NAME;
     if (this.authorXhsId) this.authorXhsId.textContent = `小红书号：${AUTHOR_XHS_ID}`;
     if (AUTHOR_WECHAT_QR && this.authorWechatBox) {
-      this.authorWechatQrImg.src = AUTHOR_WECHAT_QR;
-      this.authorWechatName.textContent = AUTHOR_WECHAT_MP_NAME || "微信公众号";
+      if (this.authorWechatQrImg) this.authorWechatQrImg.src = AUTHOR_WECHAT_QR;
+      if (this.authorWechatName) this.authorWechatName.textContent = AUTHOR_WECHAT_MP_NAME || "微信公众号";
       this.authorWechatBox.classList.remove("hidden");
     }
 
     const openAuthorModal = (source) => {
       trackEvent("cta_click", { target: source });
-      this.authorCopyMsg.textContent = "";
-      this.authorCopyMsg.className = "fb-status-msg";
-      this.authorModal.classList.remove("hidden");
+      if (this.authorCopyMsg) {
+        this.authorCopyMsg.textContent = "";
+        this.authorCopyMsg.className = "fb-status-msg";
+      }
+      if (this.authorModal) this.authorModal.classList.remove("hidden");
     };
-    this.btnFooterAuthor.addEventListener("click", () => openAuthorModal("footer_author"));
-    this.btnResultAuthor.addEventListener("click", () => openAuthorModal("result_author"));
+    this._on(this.btnFooterAuthor, "click", () => openAuthorModal("footer_author"));
+    this._on(this.btnResultAuthor, "click", () => openAuthorModal("result_author"));
 
-    this.btnCopyXhsId.addEventListener("click", async () => {
+    this._on(this.btnCopyXhsId, "click", async () => {
       trackEvent("cta_click", { target: "copy_xhs_id" });
       try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) {
+          throw new Error("clipboard unavailable");
+        }
         await navigator.clipboard.writeText(AUTHOR_XHS_ID);
-        this.authorCopyMsg.textContent = `已复制 ${AUTHOR_XHS_ID}，打开小红书搜索即可关注！`;
-        this.authorCopyMsg.className = "fb-status-msg fb-ok";
+        if (this.authorCopyMsg) {
+          this.authorCopyMsg.textContent = `已复制 ${AUTHOR_XHS_ID}，打开小红书搜索即可关注！`;
+          this.authorCopyMsg.className = "fb-status-msg fb-ok";
+        }
       } catch {
-        this.authorCopyMsg.textContent = `请手动复制小红书号：${AUTHOR_XHS_ID}`;
-        this.authorCopyMsg.className = "fb-status-msg fb-err";
+        if (this.authorCopyMsg) {
+          this.authorCopyMsg.textContent = `请手动复制小红书号：${AUTHOR_XHS_ID}`;
+          this.authorCopyMsg.className = "fb-status-msg fb-err";
+        }
       }
     });
 
     // 站内 0 秒秒开暗黑反馈弹窗
-    const closeFeedbackModal = () => this.feedbackModal.classList.add("hidden");
-    this.btnCloseFeedback.addEventListener("click", closeFeedbackModal);
-    this.feedbackModalBackdrop.addEventListener("click", closeFeedbackModal);
+    const closeFeedbackModal = () => this.feedbackModal && this.feedbackModal.classList.add("hidden");
+    this._on(this.btnCloseFeedback, "click", closeFeedbackModal);
+    this._on(this.feedbackModalBackdrop, "click", closeFeedbackModal);
     if (this.fbFallbackLink && FEEDBACK_FORM_URL) {
       this.fbFallbackLink.href = FEEDBACK_FORM_URL;
     }
 
-    this.fbTypeGrid.querySelectorAll(".fb-type-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        this._setFeedbackType(chip.dataset.type || "题目纠错");
+    if (this.fbTypeGrid) {
+      this.fbTypeGrid.querySelectorAll(".fb-type-chip").forEach((chip) => {
+        this._on(chip, "click", () => {
+          this._setFeedbackType(chip.dataset.type || "题目纠错");
+        });
       });
-    });
+    }
 
-    this.feedbackForm.addEventListener("submit", (e) => {
+    this._on(this.feedbackForm, "submit", (e) => {
       e.preventDefault();
       this._handleFeedbackSubmit();
     });
 
     // 页脚纠错/供题 CTA -> 站内秒开弹窗
-    this.btnFooterFeedback.addEventListener("click", () => {
+    this._on(this.btnFooterFeedback, "click", () => {
       trackEvent("cta_click", { target: "footer_feedback" });
       this._openFeedbackModal("题目纠错");
     });
 
     // 结果页 Phase 2 导流 CTA -> 站内秒开弹窗（自动带入当前主队）
-    this.btnPhase2Cta.addEventListener("click", () => {
+    this._on(this.btnPhase2Cta, "click", () => {
       trackEvent("cta_click", { target: "phase2_banner" });
       const clubName = this.engine.club ? this.engine.club.name : "";
       this._openFeedbackModal("预约新标签页", clubName);
     });
 
-    this.btnRetake.addEventListener("click", () => {
+    this._on(this.btnRetake, "click", () => {
       if (this.engine.club) {
         this.startExam(this.engine.club.id);
       }
     });
 
-    this.btnSwitchClub.addEventListener("click", () => this.goHome());
+    this._on(this.btnSwitchClub, "click", () => this.goHome());
 
     // 桌面端键盘快捷键（1-4 / A-D 快速选题，ArrowLeft 返回上一题；弹窗打开时禁用）
-    document.addEventListener("keydown", (e) => this._handleKeydown(e));
+    this._on(document, "keydown", (e) => this._handleKeydown(e));
   }
 
   _isAnyModalOpen() {
-    return (
-      !this.posterModal.classList.contains("hidden") ||
-      !this.exitModal.classList.contains("hidden") ||
-      !this.feedbackModal.classList.contains("hidden") ||
-      !this.authorModal.classList.contains("hidden")
-    );
+    const modals = [this.posterModal, this.exitModal, this.feedbackModal, this.authorModal];
+    return modals.some((m) => m && !m.classList.contains("hidden"));
   }
 
   _handleKeydown(e) {
     if (this._isAnyModalOpen()) {
       if (e.key === "Escape") {
-        this.posterModal.classList.add("hidden");
-        this.exitModal.classList.add("hidden");
-        this.feedbackModal.classList.add("hidden");
-        this.authorModal.classList.add("hidden");
+        [this.posterModal, this.exitModal, this.feedbackModal, this.authorModal].forEach((m) => {
+          if (m) m.classList.add("hidden");
+        });
       }
       return;
     }
 
-    if (!this.views.quiz.classList.contains("active") || this.isTransitioning) {
+    if (!this.views.quiz || !this.views.quiz.classList.contains("active") || this.isTransitioning) {
       return;
     }
 
@@ -328,7 +405,7 @@ export class AppController {
 
     const key = e.key.toLowerCase();
     const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
-    if (key in map) {
+    if (key in map && this.optionsList) {
       const idx = map[key];
       const buttons = this.optionsList.querySelectorAll(".option-btn");
       if (buttons[idx]) {
@@ -343,8 +420,8 @@ export class AppController {
 
   _requestExitToHome() {
     const inExam =
-      this.views.quiz.classList.contains("active") ||
-      this.views.intro.classList.contains("active");
+      (this.views.quiz && this.views.quiz.classList.contains("active")) ||
+      (this.views.intro && this.views.intro.classList.contains("active"));
 
     if (!inExam) {
       this.goHome();
@@ -352,8 +429,10 @@ export class AppController {
     }
 
     const answeredCount = this.engine.answers.filter((a) => a !== null).length;
-    if (answeredCount >= 1) {
-      this.exitModalDesc.textContent = `当前已作答 ${answeredCount} / ${this.engine.questions.length} 题，退出后本次答题进度将不会保存。`;
+    if (answeredCount >= 1 && this.exitModal) {
+      if (this.exitModalDesc) {
+        this.exitModalDesc.textContent = `当前已作答 ${answeredCount} / ${this.engine.questions.length} 题，退出后本次答题进度将不会保存。`;
+      }
       this.exitModal.classList.remove("hidden");
     } else {
       this.goHome();
@@ -361,15 +440,24 @@ export class AppController {
   }
 
   _switchView(name) {
-    Object.values(this.views).forEach((v) => v.classList.remove("active"));
-    this.views[name].classList.add("active");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    Object.values(this.views).forEach((v) => {
+      if (v) v.classList.remove("active");
+    });
+    if (this.views[name]) {
+      this.views[name].classList.add("active");
+    }
+    try {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch {
+      window.scrollTo(0, 0);
+    }
   }
 
   goHome() {
-    clearTimeout(this._stageTimer);
+    this._clearExamTimers();
     this.isTransitioning = false;
     this.pkChallenge = null;
+    this._releasePosterCache();
     if (window.location.search) {
       try {
         window.history.replaceState({}, "", window.location.pathname);
@@ -378,29 +466,36 @@ export class AppController {
       }
     }
     document.body.dataset.club = "neutral";
-    this.topbarStatus.innerHTML = `<span class="status-pill">24 题 · 深度鉴定</span>`;
+    if (this.topbarStatus) {
+      this.topbarStatus.innerHTML = `<span class="status-pill">24 题 · 深度鉴定</span>`;
+    }
     this._switchView("home");
   }
 
   _showPkInvite(clubId, score) {
     const club = CLUBS.find((c) => c.id === clubId);
-    if (!club) return;
+    if (!club || !this.views.pkInvite) return;
     this.pkChallenge = { clubId, score };
     const targetRank = club.ranks.find((r) => score >= r.min) || club.ranks[club.ranks.length - 1];
 
     document.body.dataset.club = club.id;
-    this.topbarStatus.innerHTML = `<span class="status-pill">${club.name} · 好友战书</span>`;
-    this.pkCrestImg.src = club.crest;
-    this.pkClubName.textContent = `${club.name} · 死忠度大考`;
-    this.pkTargetScore.textContent = String(score);
-    this.pkTargetRank.textContent = targetRank.title;
-    this.pkInviteDesc.textContent = `你的好友在${club.stadium || club.name}交出这份答卷，敢来 24 题硬碰硬破掉 TA 的纪录吗？`;
+    if (this.topbarStatus) {
+      this.topbarStatus.innerHTML = `<span class="status-pill">${club.name} · 好友战书</span>`;
+    }
+    if (this.pkCrestImg) this.pkCrestImg.src = club.crest;
+    if (this.pkClubName) this.pkClubName.textContent = `${club.name} · 死忠度大考`;
+    if (this.pkTargetScore) this.pkTargetScore.textContent = String(score);
+    if (this.pkTargetRank) this.pkTargetRank.textContent = targetRank.title;
+    if (this.pkInviteDesc) {
+      this.pkInviteDesc.textContent = `你的好友在${club.stadium || club.name}交出这份答卷，敢来 24 题硬碰硬破掉 TA 的纪录吗？`;
+    }
     this._switchView("pkInvite");
   }
 
   _renderHome() {
+    if (!this.clubGrid) return;
     this.clubGrid.innerHTML = "";
-    for (const club of CLUBS) {
+    CLUBS.forEach((club, idx) => {
       const card = document.createElement("article");
       card.className = "club-card";
       card.style.setProperty("--card-accent", club.accent);
@@ -408,11 +503,14 @@ export class AppController {
       card.style.setProperty("--card-accent-soft", club.accentSoft);
       card.style.setProperty("--card-shadow", club.shadow);
 
+      // 首屏外卡片队徽与全部背景水印走懒加载，全部图片启用异步解码与显式尺寸（稳住 CLS）
+      const crestLoadingAttr = idx >= 6 ? ' loading="lazy"' : "";
+
       card.innerHTML = `
-        <img class="club-watermark" src="${club.crest}" alt="" aria-hidden="true" />
+        <img class="club-watermark" src="${club.crest}" width="150" height="150" decoding="async" loading="lazy" alt="" aria-hidden="true" />
         <div class="club-card-top">
           <div class="club-crest-wrap">
-            <img class="club-crest-img" src="${club.crest}" alt="${club.name}队徽" />
+            <img class="club-crest-img" src="${club.crest}" width="48" height="48" decoding="async"${crestLoadingAttr} alt="${club.name}队徽" />
           </div>
           <div class="club-stripe">
             ${club.stripes.map((s) => `<span style="background:${s}"></span>`).join("")}
@@ -429,19 +527,27 @@ export class AppController {
         </div>
       `;
 
-      card.addEventListener("mouseenter", () => {
-        if (this.views.home.classList.contains("active")) {
+      this._on(card, "mouseenter", () => {
+        if (this.views.home && this.views.home.classList.contains("active")) {
           document.body.dataset.club = club.id;
         }
       });
-      card.addEventListener("click", () => this.startExam(club.id));
+      this._on(card, "click", () => this.startExam(club.id, card));
       this.clubGrid.appendChild(card);
-    }
+    });
 
     this._renderUpcoming();
+
+    // 标记首屏渲染就绪，取消 5 秒超时看门狗
+    window.__CLUB_EXAM_READY__ = true;
+    if (window.__CLUB_EXAM_BOOT_TIMER__) {
+      clearTimeout(window.__CLUB_EXAM_BOOT_TIMER__);
+      window.__CLUB_EXAM_BOOT_TIMER__ = null;
+    }
   }
 
   _renderUpcoming() {
+    if (!this.upcomingGrid) return;
     this.upcomingGrid.innerHTML = "";
     for (const item of UPCOMING_CLUBS) {
       const voted = Boolean(this.votes[item.id]);
@@ -453,7 +559,7 @@ export class AppController {
         <span class="upcoming-name">${item.name}</span>
         <span class="upcoming-vote">${voted ? "已催更" : "催更"} · ${count}</span>
       `;
-      el.addEventListener("click", () => {
+      this._on(el, "click", () => {
         this.votes[item.id] = !this.votes[item.id];
         this._saveVotes();
         if (this.votes[item.id]) {
@@ -466,21 +572,65 @@ export class AppController {
     }
   }
 
-  startExam(clubId) {
+  async startExam(clubId, triggerCard = null) {
+    if (this._isLoadingExam) return;
+    this._isLoadingExam = true;
+    this._clearExamTimers();
+    this.isTransitioning = false;
+    this._releasePosterCache();
+
     if (this.pkChallenge && this.pkChallenge.clubId !== clubId) {
       this.pkChallenge = null;
     }
-    this.engine.startClub(clubId);
-    const isPk = Boolean(this.pkChallenge && this.pkChallenge.clubId === clubId);
-    trackEvent("exam_start", { club: clubId, is_pk: isPk });
-    document.body.dataset.club = clubId;
-    this.topbarStatus.innerHTML = isPk
-      ? `<span class="status-pill">${this.engine.club.name} · 目标超越 ${this.pkChallenge.score} 分</span>`
-      : `<span class="status-pill">${this.engine.club.name} · 考场进行中</span>`;
-    this._showStageIntro(1, () => {
-      this._switchView("quiz");
-      this._renderCurrentQuestion();
-    });
+
+    const clubMeta = CLUBS.find((c) => c.id === clubId);
+    const ctaTextEl = triggerCard ? triggerCard.querySelector(".club-cta span") : null;
+    const prevCtaText = ctaTextEl ? ctaTextEl.textContent : "";
+    const inPkView = Boolean(this.views.pkInvite && this.views.pkInvite.classList.contains("active"));
+    const prevPkBtnText = this.btnAcceptPk ? this.btnAcceptPk.textContent : "";
+
+    if (triggerCard) triggerCard.classList.add("is-loading");
+    if (ctaTextEl) ctaTextEl.textContent = "加载题库...";
+    if (inPkView && this.btnAcceptPk) {
+      this.btnAcceptPk.disabled = true;
+      this.btnAcceptPk.textContent = "题库加载中...";
+    }
+    if (this.topbarStatus && clubMeta) {
+      this.topbarStatus.innerHTML = `<span class="status-pill">${clubMeta.name} · 题库加载中...</span>`;
+    }
+
+    try {
+      await this.engine.startClub(clubId);
+      const isPk = Boolean(this.pkChallenge && this.pkChallenge.clubId === clubId);
+      trackEvent("exam_start", { club: clubId, is_pk: isPk });
+      document.body.dataset.club = clubId;
+      if (this.topbarStatus) {
+        this.topbarStatus.innerHTML = isPk
+          ? `<span class="status-pill">${this.engine.club.name} · 目标超越 ${this.pkChallenge.score} 分</span>`
+          : `<span class="status-pill">${this.engine.club.name} · 考场进行中</span>`;
+      }
+      this._showStageIntro(1, () => {
+        this._switchView("quiz");
+        this._renderCurrentQuestion();
+      });
+    } catch {
+      if (this.topbarStatus) {
+        this.topbarStatus.innerHTML = `<span class="status-pill">24 题 · 深度鉴定</span>`;
+      }
+      if (inPkView && this.pkInviteDesc) {
+        this.pkInviteDesc.textContent = "网络波动，题库加载失败，请点击下方按钮重试。";
+      } else {
+        this._showHomeToast("网络波动，题库加载失败，请再点一次重试");
+      }
+    } finally {
+      this._isLoadingExam = false;
+      if (triggerCard) triggerCard.classList.remove("is-loading");
+      if (ctaTextEl) ctaTextEl.textContent = prevCtaText || "进入考场";
+      if (this.btnAcceptPk) {
+        this.btnAcceptPk.disabled = false;
+        this.btnAcceptPk.textContent = prevPkBtnText || "接受挑战，立即开考";
+      }
+    }
   }
 
   _showStageIntro(stageId, onDone) {
@@ -534,6 +684,7 @@ export class AppController {
     this.questionText.textContent = q.q;
     this.btnPrev.style.visibility = idx === 0 ? "hidden" : "visible";
 
+    this.optionsList.classList.remove("is-locked");
     this.optionsList.innerHTML = "";
     q.options.forEach((optText, optIdx) => {
       const btn = document.createElement("button");
@@ -543,29 +694,37 @@ export class AppController {
         <span class="option-key">${OPTION_KEYS[optIdx]}</span>
         <span>${optText}</span>
       `;
-      btn.addEventListener("click", () => this._handlePick(optIdx, btn));
+      this._on(btn, "click", () => this._handlePick(optIdx, btn));
       this.optionsList.appendChild(btn);
     });
   }
 
   _handlePick(optIdx, clickedBtn) {
     if (this.isTransitioning) return;
+    const currentQ = this.engine.getCurrentQuestion();
+    if (!currentQ) return;
+
     this.isTransitioning = true;
+    if (this.optionsList) this.optionsList.classList.add("is-locked");
 
     this.engine.selectAnswer(optIdx);
-    this.optionsList.querySelectorAll(".option-btn").forEach((b) => b.classList.remove("selected"));
-    clickedBtn.classList.add("selected");
-    this.questionCard.classList.remove("pulse-pick");
-    void this.questionCard.offsetWidth;
-    this.questionCard.classList.add("pulse-pick");
+    if (this.optionsList) {
+      this.optionsList.querySelectorAll(".option-btn").forEach((b) => b.classList.remove("selected"));
+    }
+    if (clickedBtn) clickedBtn.classList.add("selected");
+    if (this.questionCard) {
+      this.questionCard.classList.remove("pulse-pick");
+      void this.questionCard.offsetWidth;
+      this.questionCard.classList.add("pulse-pick");
+    }
 
-    const prevStage = this.engine.getCurrentQuestion().stage;
+    const prevStage = currentQ.stage;
 
-    setTimeout(() => {
-      this.questionCard.classList.add("switching");
-      setTimeout(() => {
+    this._pickTimer1 = setTimeout(() => {
+      if (this.questionCard) this.questionCard.classList.add("switching");
+      this._pickTimer2 = setTimeout(() => {
         this.engine.currentIndex += 1;
-        this.questionCard.classList.remove("switching", "pulse-pick");
+        if (this.questionCard) this.questionCard.classList.remove("switching", "pulse-pick");
 
         if (this.engine.isFinished()) {
           this.isTransitioning = false;
@@ -573,7 +732,8 @@ export class AppController {
           return;
         }
 
-        const nextStage = this.engine.getCurrentQuestion().stage;
+        const nextQ = this.engine.getCurrentQuestion();
+        const nextStage = nextQ ? nextQ.stage : prevStage;
         if (nextStage !== prevStage) {
           this._showStageIntro(nextStage, () => {
             this._switchView("quiz");
@@ -584,8 +744,8 @@ export class AppController {
           this._renderCurrentQuestion();
           this.isTransitioning = false;
         }
-      }, 210);
-    }, 180);
+      }, 170);
+    }, 140);
   }
 
   _prevQuestion() {
@@ -819,36 +979,30 @@ export class AppController {
   }
 
   _showToast(msg) {
+    if (!this.toastMsg) return;
     this.toastMsg.textContent = msg;
     clearTimeout(this._toastTimer);
     this._toastTimer = setTimeout(() => {
-      this.toastMsg.textContent = "";
+      if (this.toastMsg) this.toastMsg.textContent = "";
     }, 3200);
   }
 
   _showHomeToast(msg) {
+    if (!this.homeToast) return;
     this.homeToast.textContent = msg;
     clearTimeout(this._homeToastTimer);
     this._homeToastTimer = setTimeout(() => {
-      this.homeToast.textContent = "";
+      if (this.homeToast) this.homeToast.textContent = "";
     }, 3200);
   }
 
   // TODO: 后续接入 Supabase 真实后端后，将本地缓存替换为云端计数接口
   _loadVotes() {
-    try {
-      return JSON.parse(localStorage.getItem(VOTE_STORAGE_KEY) || "{}");
-    } catch {
-      return {};
-    }
+    return safeStorageGetJson(VOTE_STORAGE_KEY, {});
   }
 
   _saveVotes() {
-    try {
-      localStorage.setItem(VOTE_STORAGE_KEY, JSON.stringify(this.votes));
-    } catch {
-      // 忽略隐私模式写入失败
-    }
+    safeStorageSetJson(VOTE_STORAGE_KEY, this.votes);
   }
 
   _parsePkParam(raw) {
@@ -862,7 +1016,7 @@ export class AppController {
     return { clubId, score };
   }
 
-  _checkUrlEntry() {
+  async _checkUrlEntry() {
     const params = new URLSearchParams(window.location.search);
     const pk = this._parsePkParam(params.get("pk"));
     const demoClub = params.get("demo");
@@ -871,15 +1025,19 @@ export class AppController {
       if (pk && pk.clubId === demoClub) {
         this.pkChallenge = pk;
       }
-      this.engine.startClub(demoClub);
-      document.body.dataset.club = demoClub;
-      const perfect = params.get("perfect") === "1";
-      this.engine.questions.forEach((q, i) => {
-        this.engine.answers[i] = perfect || i < 22 ? q.answer : (q.answer + 1) % 4;
-      });
-      this._renderResult(true);
-      if (params.get("poster") !== "0") {
-        this.btnExportPoster.click();
+      try {
+        await this.engine.startClub(demoClub);
+        document.body.dataset.club = demoClub;
+        const perfect = params.get("perfect") === "1";
+        this.engine.questions.forEach((q, i) => {
+          this.engine.answers[i] = perfect || i < 22 ? q.answer : (q.answer + 1) % 4;
+        });
+        this._renderResult(true);
+        if (params.get("poster") !== "0" && this.btnExportPoster) {
+          this.btnExportPoster.click();
+        }
+      } catch {
+        this._showHomeToast("网络波动，演示题库加载失败，请刷新重试");
       }
       return;
     }

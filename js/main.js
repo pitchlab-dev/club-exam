@@ -1,5 +1,9 @@
-import { AppController } from "./ui/app_controller.js?v=21";
+import { AppController } from "./ui/app_controller.js?v=22";
 
 document.addEventListener("DOMContentLoaded", () => {
-  new AppController();
+  try {
+    new AppController();
+  } catch (err) {
+    console.error("[CLUB EXAM] App boot failed:", err);
+  }
 });

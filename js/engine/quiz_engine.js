@@ -1,37 +1,65 @@
-import { CLUBS, STAGES } from "../data/clubs.js?v=21";
-import { QUESTIONS_BARCA } from "../data/questions/barca.js?v=21";
-import { QUESTIONS_REAL_MADRID } from "../data/questions/real_madrid.js?v=21";
-import { QUESTIONS_CITY } from "../data/questions/city.js?v=21";
-import { QUESTIONS_BAYERN } from "../data/questions/bayern.js?v=21";
-import { QUESTIONS_MAN_UTD } from "../data/questions/man_utd.js?v=21";
-import { QUESTIONS_LIVERPOOL } from "../data/questions/liverpool.js?v=21";
-import { QUESTIONS_PSG } from "../data/questions/psg.js?v=21";
-import { QUESTIONS_ATLETICO } from "../data/questions/atletico.js?v=21";
-import { QUESTIONS_ARSENAL } from "../data/questions/arsenal.js?v=21";
-import { QUESTIONS_AC_MILAN } from "../data/questions/ac_milan.js?v=21";
-import { QUESTIONS_INTER } from "../data/questions/inter.js?v=21";
-import { QUESTIONS_ARGENTINA } from "../data/questions/argentina.js?v=21";
-import { QUESTIONS_CHELSEA } from "../data/questions/chelsea.js?v=21";
-import { QUESTIONS_DORTMUND } from "../data/questions/dortmund.js?v=21";
-import { QUESTIONS_TOTTENHAM } from "../data/questions/tottenham.js?v=21";
+import { CLUBS, STAGES } from "../data/clubs.js?v=22";
 
-const QUESTION_BANK = {
-  barca: QUESTIONS_BARCA,
-  real_madrid: QUESTIONS_REAL_MADRID,
-  city: QUESTIONS_CITY,
-  bayern: QUESTIONS_BAYERN,
-  man_utd: QUESTIONS_MAN_UTD,
-  liverpool: QUESTIONS_LIVERPOOL,
-  psg: QUESTIONS_PSG,
-  atletico: QUESTIONS_ATLETICO,
-  arsenal: QUESTIONS_ARSENAL,
-  ac_milan: QUESTIONS_AC_MILAN,
-  inter: QUESTIONS_INTER,
-  argentina: QUESTIONS_ARGENTINA,
-  chelsea: QUESTIONS_CHELSEA,
-  dortmund: QUESTIONS_DORTMUND,
-  tottenham: QUESTIONS_TOTTENHAM,
+// 按需动态加载注册表：首页选队前零题库网络请求
+const QUESTION_LOADERS = {
+  barca: () => import("../data/questions/barca.js?v=22").then((m) => m.QUESTIONS_BARCA),
+  real_madrid: () => import("../data/questions/real_madrid.js?v=22").then((m) => m.QUESTIONS_REAL_MADRID),
+  city: () => import("../data/questions/city.js?v=22").then((m) => m.QUESTIONS_CITY),
+  bayern: () => import("../data/questions/bayern.js?v=22").then((m) => m.QUESTIONS_BAYERN),
+  man_utd: () => import("../data/questions/man_utd.js?v=22").then((m) => m.QUESTIONS_MAN_UTD),
+  liverpool: () => import("../data/questions/liverpool.js?v=22").then((m) => m.QUESTIONS_LIVERPOOL),
+  psg: () => import("../data/questions/psg.js?v=22").then((m) => m.QUESTIONS_PSG),
+  atletico: () => import("../data/questions/atletico.js?v=22").then((m) => m.QUESTIONS_ATLETICO),
+  arsenal: () => import("../data/questions/arsenal.js?v=22").then((m) => m.QUESTIONS_ARSENAL),
+  ac_milan: () => import("../data/questions/ac_milan.js?v=22").then((m) => m.QUESTIONS_AC_MILAN),
+  inter: () => import("../data/questions/inter.js?v=22").then((m) => m.QUESTIONS_INTER),
+  argentina: () => import("../data/questions/argentina.js?v=22").then((m) => m.QUESTIONS_ARGENTINA),
+  chelsea: () => import("../data/questions/chelsea.js?v=22").then((m) => m.QUESTIONS_CHELSEA),
+  dortmund: () => import("../data/questions/dortmund.js?v=22").then((m) => m.QUESTIONS_DORTMUND),
+  tottenham: () => import("../data/questions/tottenham.js?v=22").then((m) => m.QUESTIONS_TOTTENHAM),
 };
+
+const QUESTION_CACHE = new Map();
+const INFLIGHT_LOADS = new Map();
+
+function loadQuestionsWithTimeout(clubId, timeoutMs = 10000) {
+  if (QUESTION_CACHE.has(clubId)) {
+    return Promise.resolve(QUESTION_CACHE.get(clubId));
+  }
+  if (INFLIGHT_LOADS.has(clubId)) {
+    return INFLIGHT_LOADS.get(clubId);
+  }
+  const loader = QUESTION_LOADERS[clubId];
+  if (!loader) {
+    return Promise.reject(new Error(`未找到主队题库: ${clubId}`));
+  }
+
+  let timerId = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    timerId = setTimeout(() => {
+      reject(new Error("题库加载超时，请检查网络后重试"));
+    }, timeoutMs);
+  });
+
+  const task = Promise.race([Promise.resolve().then(loader), timeoutPromise])
+    .then((bank) => {
+      clearTimeout(timerId);
+      if (!Array.isArray(bank) || bank.length === 0) {
+        throw new Error(`题库数据异常: ${clubId}`);
+      }
+      QUESTION_CACHE.set(clubId, bank);
+      INFLIGHT_LOADS.delete(clubId);
+      return bank;
+    })
+    .catch((err) => {
+      clearTimeout(timerId);
+      INFLIGHT_LOADS.delete(clubId);
+      throw err;
+    });
+
+  INFLIGHT_LOADS.set(clubId, task);
+  return task;
+}
 
 /**
  * 纯业务计分引擎（与 DOM 完全解耦）
@@ -44,12 +72,12 @@ export class QuizEngine {
     this.currentIndex = 0;
   }
 
-  startClub(clubId) {
+  async startClub(clubId) {
     const club = CLUBS.find((c) => c.id === clubId);
-    const bank = QUESTION_BANK[clubId];
-    if (!club || !bank) {
-      throw new Error(`未找到主队或题库: ${clubId}`);
+    if (!club) {
+      throw new Error(`未找到主队: ${clubId}`);
     }
+    const bank = await loadQuestionsWithTimeout(clubId);
     this.club = club;
     this.questions = bank;
     this.answers = new Array(bank.length).fill(null);

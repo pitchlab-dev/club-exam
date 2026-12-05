@@ -3,6 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <script>
+    (function () {
+      if (window.location.hostname === "pitchlab-dev.github.io") {
+        window.location.replace(
+          "https://club-exam.pages.dev/" + window.location.search + window.location.hash
+        );
+      }
+    })();
+  </script>
   <meta name="theme-color" content="#08090c" />
   <meta name="description" content="24 道 100% 绑定主队的名场面、全网热梗与骨灰细节大考，答完生成你的专属主队鉴定海报，敢来测测你是不是卧底吗？" />
   <meta property="og:type" content="website" />
@@ -11,8 +20,8 @@
   <meta property="og:image" content="./assets/og-cover.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <title>CLUB EXAM · 主队死忠度深度大考</title>
-  <link rel="stylesheet" href="./styles/main.css?v=21" />
-  <link rel="stylesheet" href="./styles/themes.css?v=21" />
+  <link rel="stylesheet" href="./styles/main.css?v=22" />
+  <link rel="stylesheet" href="./styles/themes.css?v=22" />
   <script src="./js/lib/qrcode.min.js" defer></script>
 
   <!-- =======================================================================
@@ -32,14 +41,20 @@
   -->
 
   <!-- =======================================================================
-       [统计脚本 2] Microsoft Clarity (行为热力图与会话录制)
+       [统计脚本 2] Microsoft Clarity (行为热力图与会话录制，本地调试自动屏蔽)
        ======================================================================= -->
   <script type="text/javascript">
-    (function(c,l,a,r,i,t,y){
-      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-    })(window, document, "clarity", "script", "znmgznog8r");
+    (function () {
+      var h = window.location.hostname;
+      if (!h || h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h.endsWith(".local")) {
+        return;
+      }
+      (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+      })(window, document, "clarity", "script", "znmgznog8r");
+    })();
   </script>
 </head>
 <body data-club="neutral">
@@ -81,7 +96,39 @@
         <span class="label-meta">现已开放 15 支豪门与国家队 · 每队 24 题</span>
       </div>
 
-      <div class="club-grid" id="clubGrid"></div>
+      <div class="club-grid" id="clubGrid">
+        <!-- 首页极简暗黑玻璃骨架屏（JS 渲染后自动替换） -->
+        <article class="club-card skeleton-card" aria-hidden="true">
+          <div class="sk-top"><span class="sk-crest"></span><span class="sk-stripes"></span></div>
+          <div class="sk-body"><span class="sk-line sk-sm"></span><span class="sk-line sk-lg"></span><span class="sk-line sk-md"></span></div>
+          <div class="sk-foot"><span class="sk-line sk-sm"></span></div>
+        </article>
+        <article class="club-card skeleton-card" aria-hidden="true">
+          <div class="sk-top"><span class="sk-crest"></span><span class="sk-stripes"></span></div>
+          <div class="sk-body"><span class="sk-line sk-sm"></span><span class="sk-line sk-lg"></span><span class="sk-line sk-md"></span></div>
+          <div class="sk-foot"><span class="sk-line sk-sm"></span></div>
+        </article>
+        <article class="club-card skeleton-card" aria-hidden="true">
+          <div class="sk-top"><span class="sk-crest"></span><span class="sk-stripes"></span></div>
+          <div class="sk-body"><span class="sk-line sk-sm"></span><span class="sk-line sk-lg"></span><span class="sk-line sk-md"></span></div>
+          <div class="sk-foot"><span class="sk-line sk-sm"></span></div>
+        </article>
+        <article class="club-card skeleton-card" aria-hidden="true">
+          <div class="sk-top"><span class="sk-crest"></span><span class="sk-stripes"></span></div>
+          <div class="sk-body"><span class="sk-line sk-sm"></span><span class="sk-line sk-lg"></span><span class="sk-line sk-md"></span></div>
+          <div class="sk-foot"><span class="sk-line sk-sm"></span></div>
+        </article>
+        <article class="club-card skeleton-card" aria-hidden="true">
+          <div class="sk-top"><span class="sk-crest"></span><span class="sk-stripes"></span></div>
+          <div class="sk-body"><span class="sk-line sk-sm"></span><span class="sk-line sk-lg"></span><span class="sk-line sk-md"></span></div>
+          <div class="sk-foot"><span class="sk-line sk-sm"></span></div>
+        </article>
+        <article class="club-card skeleton-card" aria-hidden="true">
+          <div class="sk-top"><span class="sk-crest"></span><span class="sk-stripes"></span></div>
+          <div class="sk-body"><span class="sk-line sk-sm"></span><span class="sk-line sk-lg"></span><span class="sk-line sk-md"></span></div>
+          <div class="sk-foot"><span class="sk-line sk-sm"></span></div>
+        </article>
+      </div>
 
       <div class="section-label upcoming-label">
         <span>更多主队题库正在筹备</span>
@@ -118,7 +165,7 @@
         <div class="pk-invite-card">
           <p class="pk-eyebrow">FRIEND CHALLENGE · 好友战书</p>
           <div class="pk-crest-wrap">
-            <img class="pk-crest-img" id="pkCrestImg" alt="主队队徽" />
+            <img class="pk-crest-img" id="pkCrestImg" width="52" height="52" decoding="async" alt="主队队徽" />
           </div>
           <p class="pk-club-name" id="pkClubName">巴塞罗那 · 死忠度大考</p>
           <div class="pk-score-wrap">
@@ -160,7 +207,7 @@
       <div class="quiz-header">
         <div class="quiz-meta-row">
           <div class="quiz-club-wrap">
-            <img class="quiz-club-crest" id="quizClubCrest" alt="" />
+            <img class="quiz-club-crest" id="quizClubCrest" width="22" height="22" decoding="async" alt="" />
             <span class="quiz-club-badge" id="quizClubBadge">FC BARCELONA</span>
           </div>
           <span class="quiz-stage-pill" id="quizStagePill">阶段 1 · 入门热身</span>
@@ -172,7 +219,7 @@
       </div>
 
       <div class="question-card" id="questionCard">
-        <img class="quiz-watermark" id="quizWatermark" alt="" aria-hidden="true" />
+        <img class="quiz-watermark" id="quizWatermark" width="210" height="210" decoding="async" alt="" aria-hidden="true" />
         <div class="question-top-row">
           <span class="question-num" id="questionNum">Q01</span>
           <span class="question-pts" id="questionPts">+4 PTS</span>
@@ -209,7 +256,7 @@
               <p class="result-cert-no" id="resCertNo">CERT #FCB-2026</p>
             </div>
             <div class="result-crest-wrap">
-              <img class="result-crest-img" id="resCrestImg" alt="主队队徽" />
+              <img class="result-crest-img" id="resCrestImg" width="46" height="46" decoding="async" alt="主队队徽" />
             </div>
           </div>
 
@@ -332,7 +379,7 @@
       <!-- 微信公众号区（配置二维码路径后自动显示） -->
       <div class="author-wechat-box hidden" id="authorWechatBox">
         <div class="author-qr-frame">
-          <img class="author-qr-img" id="authorWechatQrImg" alt="微信公众号二维码" />
+          <img class="author-qr-img" id="authorWechatQrImg" width="132" height="132" decoding="async" loading="lazy" alt="微信公众号二维码" />
         </div>
         <p class="author-wechat-name" id="authorWechatName"></p>
         <p class="author-wechat-tip">微信长按识别二维码，新球队上线第一时间通知</p>
@@ -435,6 +482,29 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=21"></script>
+  <!-- 首页 5 秒渲染超时兜底（独立于 ES Module，网络波动或加载中断时自动提示重试） -->
+  <script>
+    (function () {
+      window.__CLUB_EXAM_READY__ = false;
+      window.__CLUB_EXAM_BOOT_TIMER__ = setTimeout(function () {
+        if (window.__CLUB_EXAM_READY__) return;
+        var grid = document.getElementById("clubGrid");
+        if (!grid) return;
+        grid.innerHTML =
+          '<div class="home-fallback-card" role="alert">' +
+          '<p class="home-fallback-title">网络波动，题库大厅加载超时</p>' +
+          '<p class="home-fallback-desc">当前网络环境较慢或资源加载中断，请点击下方按钮重试。</p>' +
+          '<button type="button" class="btn-apple-primary home-fallback-btn" id="btnBootRetry">点击刷新重试</button>' +
+          "</div>";
+        var btn = document.getElementById("btnBootRetry");
+        if (btn) {
+          btn.addEventListener("click", function () {
+            window.location.reload();
+          });
+        }
+      }, 5000);
+    })();
+  </script>
+  <script type="module" src="./js/main.js?v=22"></script>
 </body>
 </html>

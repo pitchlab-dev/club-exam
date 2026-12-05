@@ -3,8 +3,20 @@
  * 未配置第三方统计脚本时静默跳过，绝不抛出异常。
  */
 
+function isLocalHost() {
+  try {
+    if (typeof window === "undefined" || !window.location) return true;
+    const h = window.location.hostname;
+    return !h || h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h.endsWith(".local");
+  } catch {
+    return true;
+  }
+}
+
 export function trackEvent(eventName, params = {}) {
   try {
+    if (isLocalHost()) return;
+
     // 1. 百度统计（Baidu Tongji）
     if (typeof window !== "undefined" && Array.isArray(window._hmt)) {
       const label = Object.keys(params).length > 0 ? JSON.stringify(params) : "";
