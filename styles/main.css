@@ -106,6 +106,60 @@ body[data-club="arsenal"] {
   --accent-text: #ffffff;
 }
 
+/* AC 米兰主题：圣西罗红黑 + 冠军金 */
+body[data-club="ac_milan"] {
+  --accent: #e11d2a;
+  --accent-2: #3a3a44;
+  --accent-glow: rgba(225, 29, 42, 0.32);
+  --accent-glow-2: rgba(212, 175, 55, 0.18);
+  --accent-text: #ffffff;
+}
+
+/* 国际米兰主题：梅阿查蓝黑 + 冠军金 */
+body[data-club="inter"] {
+  --accent: #1d6bff;
+  --accent-2: #0a1c4d;
+  --accent-glow: rgba(29, 107, 255, 0.32);
+  --accent-glow-2: rgba(212, 175, 55, 0.2);
+  --accent-text: #ffffff;
+}
+
+/* 阿根廷主题：潘帕斯天蓝 + 三星荣耀金 */
+body[data-club="argentina"] {
+  --accent: #6ec1e4;
+  --accent-2: #f5b700;
+  --accent-glow: rgba(110, 193, 228, 0.32);
+  --accent-glow-2: rgba(245, 183, 0, 0.22);
+  --accent-text: #071018;
+}
+
+/* 切尔西主题：斯坦福桥皇家蓝 + 荣耀金 */
+body[data-club="chelsea"] {
+  --accent: #2563eb;
+  --accent-2: #0f2a6b;
+  --accent-glow: rgba(37, 99, 235, 0.32);
+  --accent-glow-2: rgba(212, 175, 55, 0.2);
+  --accent-text: #ffffff;
+}
+
+/* 多特蒙德主题：威斯特法伦大黄蜂黄 + 曜石黑 */
+body[data-club="dortmund"] {
+  --accent: #facc15;
+  --accent-2: #3f3f46;
+  --accent-glow: rgba(250, 204, 21, 0.28);
+  --accent-glow-2: rgba(255, 255, 255, 0.12);
+  --accent-text: #0b0d12;
+}
+
+/* 托特纳姆热刺主题：白百合银白 + 海军蓝 */
+body[data-club="tottenham"] {
+  --accent: #e2e8f0;
+  --accent-2: #1e3a8a;
+  --accent-glow: rgba(226, 232, 240, 0.24);
+  --accent-glow-2: rgba(30, 58, 138, 0.34);
+  --accent-text: #0b0d12;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -254,6 +308,62 @@ body[data-club="arsenal"] .club-pattern {
     transparent 14px 36px,
     rgba(156, 130, 74, 0.035) 36px 38px,
     transparent 38px 60px
+  );
+}
+
+/* AC 米兰：圣西罗红黑宽竖条纹 */
+body[data-club="ac_milan"] .club-pattern {
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(225, 29, 42, 0.065) 0 36px,
+    rgba(0, 0, 0, 0.14) 36px 72px
+  );
+}
+
+/* 国际米兰：梅阿查蓝黑竖条纹 */
+body[data-club="inter"] .club-pattern {
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(29, 107, 255, 0.065) 0 36px,
+    rgba(0, 0, 0, 0.14) 36px 72px
+  );
+}
+
+/* 阿根廷：潘帕斯天蓝白宽竖条纹 */
+body[data-club="argentina"] .club-pattern {
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(110, 193, 228, 0.065) 0 40px,
+    rgba(255, 255, 255, 0.028) 40px 80px
+  );
+}
+
+/* 切尔西：斯坦福桥皇家蓝斜纹 */
+body[data-club="chelsea"] .club-pattern {
+  background: repeating-linear-gradient(
+    -30deg,
+    rgba(37, 99, 235, 0.055) 0 16px,
+    transparent 16px 42px
+  );
+}
+
+/* 多特蒙德：威斯特法伦黄黑斜纹 */
+body[data-club="dortmund"] .club-pattern {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(250, 204, 21, 0.055) 0 14px,
+    transparent 14px 38px
+  );
+}
+
+/* 托特纳姆热刺：白鹿巷极简银蓝斜纹 */
+body[data-club="tottenham"] .club-pattern {
+  background: repeating-linear-gradient(
+    -35deg,
+    rgba(226, 232, 240, 0.04) 0 2px,
+    transparent 2px 32px,
+    rgba(30, 58, 138, 0.06) 32px 36px,
+    transparent 36px 64px
   );
 }
 

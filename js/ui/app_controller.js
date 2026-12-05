@@ -1,6 +1,6 @@
-import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=10";
-import { QuizEngine } from "../engine/quiz_engine.js?v=12";
-import { exportResultPoster } from "./poster_generator.js?v=18";
+import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=20";
+import { QuizEngine } from "../engine/quiz_engine.js?v=20";
+import { exportResultPoster } from "./poster_generator.js?v=20";
 import {
   FEEDBACK_ACCESS_KEY,
   FEEDBACK_FORM_URL,
@@ -9,7 +9,7 @@ import {
   AUTHOR_XHS_ID,
   AUTHOR_WECHAT_MP_NAME,
   AUTHOR_WECHAT_QR,
-} from "../config.js?v=19";
+} from "../config.js?v=20";
 import { trackEvent } from "../utils/analytics.js?v=10";
 import { ICONS } from "../utils/icons.js?v=10";
 
