@@ -11,7 +11,7 @@
   <meta property="og:image" content="./assets/og-cover.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <title>CLUB EXAM · 主队死忠度深度大考</title>
-  <link rel="stylesheet" href="./styles/main.css?v=14" />
+  <link rel="stylesheet" href="./styles/main.css?v=16" />
   <script src="./js/lib/qrcode.min.js" defer></script>
 
   <!-- =======================================================================
@@ -96,12 +96,17 @@
           <span class="footer-sep">·</span>
           <span class="footer-disclaimer">非官方球迷测试，仅供交流娱乐，队徽及名称版权归属各俱乐部</span>
         </div>
-        <button class="footer-cta" id="btnFooterFeedback" type="button">
-          <span>题目纠错 / 球迷供题</span>
-          <svg class="svg-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M6.5 3.5H3.5A1 1 0 0 0 2.5 4.5v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3M9.5 2.5h4v4M13.5 2.5L7.5 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
+        <div class="footer-actions">
+          <button class="footer-cta" id="btnFooterAuthor" type="button">
+            <span>关注作者 · 新队通知</span>
+          </button>
+          <button class="footer-cta" id="btnFooterFeedback" type="button">
+            <span>题目纠错 / 球迷供题</span>
+            <svg class="svg-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M6.5 3.5H3.5A1 1 0 0 0 2.5 4.5v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3M9.5 2.5h4v4M13.5 2.5L7.5 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
       </footer>
       <p class="home-toast" id="homeToast" aria-live="polite"></p>
     </section>
@@ -263,14 +268,20 @@
           <div class="review-list" id="reviewList"></div>
         </div>
 
-        <!-- 页底极克制单行预约链接 -->
-        <button class="result-next-link" id="btnPhase2Cta" type="button">
-          <span class="future-tag">NEXT</span>
-          <span>主队新标签页预约 / 供题纠错</span>
-          <svg class="svg-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M5.5 3.5L10 8l-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
+        <!-- 页底极克制单行入口：关注作者 + 预约供题 -->
+        <div class="result-bottom-links">
+          <button class="result-next-link" id="btnResultAuthor" type="button">
+            <span class="future-tag">FOLLOW</span>
+            <span>关注作者 · 新队通知</span>
+          </button>
+          <span class="utility-dot" aria-hidden="true">·</span>
+          <button class="result-next-link" id="btnPhase2Cta" type="button">
+            <span>供题纠错 / 新功能预约</span>
+            <svg class="svg-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M5.5 3.5L10 8l-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </section>
   </main>
@@ -297,6 +308,47 @@
         <button class="btn-primary" id="btnDownloadPoster" type="button">下载高清原图 (PNG)</button>
         <button class="btn-secondary" id="btnClosePoster2" type="button">返回</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 暗黑玻璃「关注作者」名片弹窗（小红书一键复制 + 预留公众号二维码） -->
+  <div class="poster-modal hidden" id="authorModal" role="dialog" aria-modal="true" aria-label="关注作者">
+    <div class="poster-modal-backdrop" id="authorModalBackdrop"></div>
+    <div class="author-modal-content">
+      <div class="poster-modal-head">
+        <span class="poster-modal-title">关注作者 · PITCHLAB</span>
+        <button class="poster-modal-close" id="btnCloseAuthor" type="button" aria-label="关闭">
+          <svg class="svg-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="author-intro">
+        20 岁计算机大二球迷独立开发 · 每周听劝更新新球队题库，欢迎来评论区晒分催更。
+      </p>
+
+      <!-- 微信公众号区（配置二维码路径后自动显示） -->
+      <div class="author-wechat-box hidden" id="authorWechatBox">
+        <div class="author-qr-frame">
+          <img class="author-qr-img" id="authorWechatQrImg" alt="微信公众号二维码" />
+        </div>
+        <p class="author-wechat-name" id="authorWechatName"></p>
+        <p class="author-wechat-tip">微信长按识别二维码，新球队上线第一时间通知</p>
+      </div>
+
+      <!-- 小红书一键复制卡片 -->
+      <div class="author-xhs-card">
+        <div class="author-xhs-meta">
+          <span class="author-platform-tag">小红书</span>
+          <span class="author-xhs-name" id="authorXhsName">第十二人实验室</span>
+          <span class="author-xhs-id" id="authorXhsId">小红书号：27760202772</span>
+        </div>
+        <button class="btn-apple-primary author-copy-btn" id="btnCopyXhsId" type="button">
+          复制小红书号
+        </button>
+      </div>
+      <p class="fb-status-msg" id="authorCopyMsg" aria-live="polite"></p>
     </div>
   </div>
 
@@ -382,6 +434,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=15"></script>
+  <script type="module" src="./js/main.js?v=19"></script>
 </body>
 </html>

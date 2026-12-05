@@ -1,4 +1,4 @@
-import { SITE_DISPLAY_URL } from "../config.js?v=11";
+import { SITE_DISPLAY_URL, AUTHOR_XHS_NAME, AUTHOR_XHS_ID } from "../config.js?v=18";
 
 /**
  * 2x 超清杂志封面级竖版晒图海报生成器（1080 × 1620 PNG）
@@ -250,11 +250,14 @@ export async function exportResultPoster(canvas, report) {
   const qrSize = 118;
   drawQrCode(ctx, siteUrl, W - 108 - qrSize - 20, footerY + (footerH - qrSize) / 2, qrSize);
 
-  // 底部极简水印
-  ctx.fillStyle = "rgba(255,255,255,0.38)";
-  ctx.font = "700 20px 'Segoe UI', sans-serif";
+  // 底部极简作者署名 + 网站标识
+  ctx.fillStyle = "rgba(255,255,255,0.44)";
+  ctx.font = "600 20px 'PingFang SC', 'Segoe UI', sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(`CLUB EXAM · PITCHLAB · ${SITE_DISPLAY_URL}`, W / 2, H - 58);
+  const authorFooter = AUTHOR_XHS_ID
+    ? `小红书搜 ${AUTHOR_XHS_NAME} (${AUTHOR_XHS_ID})  ·  ${SITE_DISPLAY_URL}`
+    : `CLUB EXAM · PITCHLAB · ${SITE_DISPLAY_URL}`;
+  ctx.fillText(authorFooter, W / 2, H - 58);
   ctx.textAlign = "left";
 
   // 返回高清 DataURL 与建议文件名（供弹窗预览长按保存及一键下载）

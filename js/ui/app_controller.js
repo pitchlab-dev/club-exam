@@ -1,7 +1,15 @@
 import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=10";
 import { QuizEngine } from "../engine/quiz_engine.js?v=12";
-import { exportResultPoster } from "./poster_generator.js?v=11";
-import { FEEDBACK_ACCESS_KEY, FEEDBACK_FORM_URL, NEXT_PRODUCT_URL } from "../config.js?v=15";
+import { exportResultPoster } from "./poster_generator.js?v=18";
+import {
+  FEEDBACK_ACCESS_KEY,
+  FEEDBACK_FORM_URL,
+  NEXT_PRODUCT_URL,
+  AUTHOR_XHS_NAME,
+  AUTHOR_XHS_ID,
+  AUTHOR_WECHAT_MP_NAME,
+  AUTHOR_WECHAT_QR,
+} from "../config.js?v=19";
 import { trackEvent } from "../utils/analytics.js?v=10";
 import { ICONS } from "../utils/icons.js?v=10";
 
@@ -40,6 +48,7 @@ export class AppController {
     this.topbarStatus = document.getElementById("topbarStatus");
     this.clubGrid = document.getElementById("clubGrid");
     this.upcomingGrid = document.getElementById("upcomingGrid");
+    this.btnFooterAuthor = document.getElementById("btnFooterAuthor");
     this.btnFooterFeedback = document.getElementById("btnFooterFeedback");
     this.homeToast = document.getElementById("homeToast");
 
@@ -93,6 +102,7 @@ export class AppController {
     this.tabReviewAll = document.getElementById("tabReviewAll");
     this.tabReviewWrong = document.getElementById("tabReviewWrong");
     this.reviewList = document.getElementById("reviewList");
+    this.btnResultAuthor = document.getElementById("btnResultAuthor");
     this.btnPhase2Cta = document.getElementById("btnPhase2Cta");
     this.btnRetake = document.getElementById("btnRetake");
     this.btnSwitchClub = document.getElementById("btnSwitchClub");
@@ -113,6 +123,17 @@ export class AppController {
     this.exitModalDesc = document.getElementById("exitModalDesc");
     this.btnCancelExit = document.getElementById("btnCancelExit");
     this.btnConfirmExit = document.getElementById("btnConfirmExit");
+
+    this.authorModal = document.getElementById("authorModal");
+    this.authorModalBackdrop = document.getElementById("authorModalBackdrop");
+    this.btnCloseAuthor = document.getElementById("btnCloseAuthor");
+    this.authorWechatBox = document.getElementById("authorWechatBox");
+    this.authorWechatQrImg = document.getElementById("authorWechatQrImg");
+    this.authorWechatName = document.getElementById("authorWechatName");
+    this.authorXhsName = document.getElementById("authorXhsName");
+    this.authorXhsId = document.getElementById("authorXhsId");
+    this.btnCopyXhsId = document.getElementById("btnCopyXhsId");
+    this.authorCopyMsg = document.getElementById("authorCopyMsg");
 
     this.feedbackModal = document.getElementById("feedbackModal");
     this.feedbackModalBackdrop = document.getElementById("feedbackModalBackdrop");
@@ -200,6 +221,40 @@ export class AppController {
     this.tabReviewAll.addEventListener("click", () => this._setReviewFilter("all"));
     this.tabReviewWrong.addEventListener("click", () => this._setReviewFilter("wrong"));
 
+    // 关注作者暗黑玻璃弹窗（小红书一键复制 + 预留公众号二维码）
+    const closeAuthorModal = () => this.authorModal.classList.add("hidden");
+    this.btnCloseAuthor.addEventListener("click", closeAuthorModal);
+    this.authorModalBackdrop.addEventListener("click", closeAuthorModal);
+
+    if (this.authorXhsName) this.authorXhsName.textContent = AUTHOR_XHS_NAME;
+    if (this.authorXhsId) this.authorXhsId.textContent = `小红书号：${AUTHOR_XHS_ID}`;
+    if (AUTHOR_WECHAT_QR && this.authorWechatBox) {
+      this.authorWechatQrImg.src = AUTHOR_WECHAT_QR;
+      this.authorWechatName.textContent = AUTHOR_WECHAT_MP_NAME || "微信公众号";
+      this.authorWechatBox.classList.remove("hidden");
+    }
+
+    const openAuthorModal = (source) => {
+      trackEvent("cta_click", { target: source });
+      this.authorCopyMsg.textContent = "";
+      this.authorCopyMsg.className = "fb-status-msg";
+      this.authorModal.classList.remove("hidden");
+    };
+    this.btnFooterAuthor.addEventListener("click", () => openAuthorModal("footer_author"));
+    this.btnResultAuthor.addEventListener("click", () => openAuthorModal("result_author"));
+
+    this.btnCopyXhsId.addEventListener("click", async () => {
+      trackEvent("cta_click", { target: "copy_xhs_id" });
+      try {
+        await navigator.clipboard.writeText(AUTHOR_XHS_ID);
+        this.authorCopyMsg.textContent = `已复制 ${AUTHOR_XHS_ID}，打开小红书搜索即可关注！`;
+        this.authorCopyMsg.className = "fb-status-msg fb-ok";
+      } catch {
+        this.authorCopyMsg.textContent = `请手动复制小红书号：${AUTHOR_XHS_ID}`;
+        this.authorCopyMsg.className = "fb-status-msg fb-err";
+      }
+    });
+
     // 站内 0 秒秒开暗黑反馈弹窗
     const closeFeedbackModal = () => this.feedbackModal.classList.add("hidden");
     this.btnCloseFeedback.addEventListener("click", closeFeedbackModal);
@@ -248,7 +303,8 @@ export class AppController {
     return (
       !this.posterModal.classList.contains("hidden") ||
       !this.exitModal.classList.contains("hidden") ||
-      !this.feedbackModal.classList.contains("hidden")
+      !this.feedbackModal.classList.contains("hidden") ||
+      !this.authorModal.classList.contains("hidden")
     );
   }
 
@@ -258,6 +314,7 @@ export class AppController {
         this.posterModal.classList.add("hidden");
         this.exitModal.classList.add("hidden");
         this.feedbackModal.classList.add("hidden");
+        this.authorModal.classList.add("hidden");
       }
       return;
     }
