@@ -1,5 +1,5 @@
 import { CLUBS, STAGES } from "../data/clubs.js?v=10";
-import { QUESTIONS_BARCA } from "../data/questions_barca.js?v=10";
+import { QUESTIONS_BARCA } from "../data/questions_barca.js?v=12";
 import { QUESTIONS_REAL_MADRID } from "../data/questions_real_madrid.js?v=10";
 import { QUESTIONS_CITY } from "../data/questions_city.js?v=10";
 import { QUESTIONS_BAYERN } from "../data/questions_bayern.js?v=10";
