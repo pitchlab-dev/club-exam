@@ -40,6 +40,7 @@ export const STAGES = [
 export const CLUBS = [
   {
     id: "barca",
+    category: "club",
     name: "巴塞罗那",
     enName: "FC BARCELONA",
     monogram: "FCB",
@@ -89,6 +90,7 @@ export const CLUBS = [
   },
   {
     id: "real_madrid",
+    category: "club",
     name: "皇家马德里",
     enName: "REAL MADRID CF",
     monogram: "RMA",
@@ -138,6 +140,7 @@ export const CLUBS = [
   },
   {
     id: "city",
+    category: "club",
     name: "曼城",
     enName: "MANCHESTER CITY",
     monogram: "MCI",
@@ -187,6 +190,7 @@ export const CLUBS = [
   },
   {
     id: "bayern",
+    category: "club",
     name: "拜仁慕尼黑",
     enName: "FC BAYERN MÜNCHEN",
     monogram: "FCB",
@@ -236,6 +240,7 @@ export const CLUBS = [
   },
   {
     id: "man_utd",
+    category: "club",
     name: "曼联",
     enName: "MANCHESTER UNITED",
     monogram: "MUN",
@@ -285,6 +290,7 @@ export const CLUBS = [
   },
   {
     id: "liverpool",
+    category: "club",
     name: "利物浦",
     enName: "LIVERPOOL FC",
     monogram: "LFC",
@@ -334,6 +340,7 @@ export const CLUBS = [
   },
   {
     id: "psg",
+    category: "club",
     name: "巴黎圣日耳曼",
     enName: "PARIS SAINT-GERMAIN",
     monogram: "PSG",
@@ -383,6 +390,7 @@ export const CLUBS = [
   },
   {
     id: "atletico",
+    category: "club",
     name: "马德里竞技",
     enName: "ATLÉTICO DE MADRID",
     monogram: "ATM",
@@ -432,6 +440,7 @@ export const CLUBS = [
   },
   {
     id: "arsenal",
+    category: "club",
     name: "阿森纳",
     enName: "ARSENAL FC",
     monogram: "ARS",
@@ -481,6 +490,7 @@ export const CLUBS = [
   },
   {
     id: "ac_milan",
+    category: "club",
     name: "AC 米兰",
     enName: "AC MILAN",
     monogram: "ACM",
@@ -530,6 +540,7 @@ export const CLUBS = [
   },
   {
     id: "inter",
+    category: "club",
     name: "国际米兰",
     enName: "INTER MILAN",
     monogram: "INT",
@@ -579,6 +590,7 @@ export const CLUBS = [
   },
   {
     id: "argentina",
+    category: "national",
     name: "阿根廷国家队",
     enName: "ARGENTINA",
     monogram: "ARG",
@@ -628,6 +640,7 @@ export const CLUBS = [
   },
   {
     id: "chelsea",
+    category: "club",
     name: "切尔西",
     enName: "CHELSEA FC",
     monogram: "CHE",
@@ -677,6 +690,7 @@ export const CLUBS = [
   },
   {
     id: "dortmund",
+    category: "club",
     name: "多特蒙德",
     enName: "BORUSSIA DORTMUND",
     monogram: "BVB",
@@ -726,6 +740,7 @@ export const CLUBS = [
   },
   {
     id: "tottenham",
+    category: "club",
     name: "托特纳姆热刺",
     enName: "TOTTENHAM HOTSPUR",
     monogram: "TOT",

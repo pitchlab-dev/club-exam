@@ -1,4 +1,4 @@
-import { SITE_DISPLAY_URL, AUTHOR_XHS_NAME, AUTHOR_XHS_ID } from "../config.js?v=20";
+import { SITE_DISPLAY_URL, AUTHOR_XHS_NAME, AUTHOR_XHS_ID } from "../config.js?v=21";
 
 /**
  * 2x 超清杂志封面级竖版晒图海报生成器（1080 × 1620 PNG）

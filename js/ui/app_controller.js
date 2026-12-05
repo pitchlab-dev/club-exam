@@ -1,6 +1,6 @@
-import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=20";
-import { QuizEngine } from "../engine/quiz_engine.js?v=20";
-import { exportResultPoster } from "./poster_generator.js?v=20";
+import { CLUBS, UPCOMING_CLUBS } from "../data/clubs.js?v=21";
+import { QuizEngine } from "../engine/quiz_engine.js?v=21";
+import { exportResultPoster } from "./poster_generator.js?v=21";
 import {
   FEEDBACK_ACCESS_KEY,
   FEEDBACK_FORM_URL,
@@ -9,9 +9,9 @@ import {
   AUTHOR_XHS_ID,
   AUTHOR_WECHAT_MP_NAME,
   AUTHOR_WECHAT_QR,
-} from "../config.js?v=20";
-import { trackEvent } from "../utils/analytics.js?v=10";
-import { ICONS } from "../utils/icons.js?v=10";
+} from "../config.js?v=21";
+import { trackEvent } from "../utils/analytics.js?v=21";
+import { ICONS } from "../utils/icons.js?v=21";
 
 const OPTION_KEYS = ["A", "B", "C", "D"];
 const VOTE_STORAGE_KEY = "club_exam_votes_v1";
